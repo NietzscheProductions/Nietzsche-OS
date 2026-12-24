@@ -111,132 +111,917 @@ body{background:
 @media(max-width:900px){.admin-hero{grid-template-columns:1fr}}
 @media(max-width:560px){.admin-kv{grid-template-columns:1fr}}
 </style>
+<style>
+/* Saving and recovery controls */
+[hidden]{display:none!important}
+:root{color-scheme:dark}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+#modeChip{font-size:11px;display:inline-flex;gap:7px;align-items:center;max-width:200px}
+#modeChip:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--good)}
+#modeChip[data-state=warn]:before{background:var(--danger)}
+#modeChip[data-state=pending]:before{background:var(--gold)}
+#notice{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:13px 32px;background:#271f13;border-bottom:1px solid #67502b;color:#f3d395;font-size:13px}
+#noticeText{flex:1;min-width:170px}
+#busy{position:fixed;inset:0;display:grid;place-items:center;background:#07090de0;z-index:150;color:var(--gold2)}
+dialog{padding:0;border:none;background:none;color:inherit;max-width:94vw;max-height:92vh;border-radius:16px}
+dialog::backdrop{background:#02040ad9;backdrop-filter:blur(6px)}
+dialog .modalbox{width:min(500px,93vw);box-shadow:none}
+.modalbox{max-height:90vh;overflow:auto}
+#formError,.late,.task span.late{color:var(--danger);font-size:12px}
+#formError:empty{display:none}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.actions .select{width:auto;max-width:195px}
+.spaced{margin-top:16px}
+.settings{align-items:start;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.settings p,.subtle{font-size:13px;line-height:1.55;color:var(--muted)}
+.settings h3{margin-top:0}
+.fields{display:grid;gap:13px}
+.field input,.field select,.field textarea,.select{font-size:14px;min-width:0}
+button.metric{color:inherit;text-align:left}
+.card,.layout2>*,.body,.project>*,.task>*,.taskcard,.field,.noteboard>*,.calcell,.heading>*{min-width:0;overflow-wrap:anywhere}
+.project,.task,.cardhead{gap:12px}
+.rowlink{flex:1;min-width:0;display:block;text-align:left;color:inherit;line-height:1.5;padding:0;border:0;background:none;overflow-wrap:anywhere}
+.rowlink:hover b,.calnum:hover{color:var(--gold2)}
+.rowlink span{display:block;margin-top:3px}
+.check{border:1px solid #546070;background:#0c1117;border-radius:5px;width:17px;height:17px;flex-shrink:0}
+.check:hover{border-color:var(--gold);background:#6c5527}
+.reminder{display:grid;gap:10px;border-color:#584526;margin-bottom:14px}
+.reminder span{color:var(--muted);font-size:12px}
+.taskcard .rowlink{width:100%}
+.divide{justify-content:space-between;margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.divide small{margin:0;font-size:11px}
+.divide button{font-size:11px;padding:5px 8px}
+.calgrid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.calnum{background:none;border:0;padding:4px}
+.eventpill{display:block;width:100%;text-align:left}
+.today{box-shadow:inset 0 0 0 1px var(--gold)}
+.today .calnum{color:var(--gold2)}
+.empty{opacity:.5}
+#profileLabel{display:inline-block;max-width:140px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;vertical-align:middle}
+@media(max-width:900px){.settings{grid-template-columns:1fr}.sidebar{z-index:30}.settings .card{width:100%}.sidebar:not(.open){visibility:hidden}}
+@media(max-width:600px){
+  .crumb{display:none}.topbar{padding:0 12px;height:60px}.top-actions{gap:5px}.top-actions .iconbtn,#modeChip{padding:8px;font-size:10px}
+  #profileLabel{max-width:54px}#modeChip{max-width:140px}
+  #notice{padding:10px 14px}.heading h2{font-size:27px}.heading>div{max-width:100%;flex-wrap:wrap}
+  .calendarBody{padding:7px}.calcell{padding:3px;min-height:50px}.calhead{min-height:auto;font-size:8px}
+  .calnum{font-size:11px}.eventpill{height:5px;color:transparent;background:var(--good);padding:0}
+  .board,.layout2,.noteboard{grid-template-columns:minmax(0,1fr)}
+  .cardhead{flex-wrap:wrap}.project{flex-wrap:wrap}.project>div:first-child{flex-basis:120px}
+  .metric strong{font-size:23px}.editor{padding:12px}.noteitem{overflow-wrap:anywhere}
+}
+.brand:after{content:"V2.2.0";color:#92a1b4}
+</style>
 </head>
 <body>
-<div class="shell"><aside class="sidebar" id="sidebar"><div class="brand"><div class="mark">N</div><div><h1>Nietzsche OS</h1><p>Operating system for work</p></div></div><div class="section">WORKSPACE</div><div class="nav" id="nav"></div><div class="section">SYSTEM</div><div class="nav"><button data-page="Settings">⚙ Settings</button><button data-page="Admin">▣ Admin</button></div><div class="status"><span class="dot"></span><span id="systemStatus">Local mode · systems ready</span></div></aside>
-<main class="main"><header class="topbar"><div><button class="iconbtn mobile" id="menu">☰</button> <span class="crumb">Nietzsche OS / <b id="crumb">Dashboard</b></span></div><div class="top-actions"><span class="chip" id="modeChip">LOCAL DEMO</span><button class="iconbtn" id="notify">◌</button><button class="iconbtn" id="profile"><span id="profileLabel">James</span> ▾</button></div></header><section class="content" id="content"></section></main></div>
+<div class="shell" id="shell"><aside class="sidebar" id="sidebar"><div class="brand"><div class="mark">N</div><div><h1>Nietzsche OS</h1><p>Operating system for work</p></div></div><div class="section">WORKSPACE</div><div class="nav" id="nav"></div><div class="section">SYSTEM</div><div class="nav"><button data-page="Settings">⚙ Settings</button><button data-page="Admin">▣ Admin</button></div><div class="status"><span id="systemStatus">Local mode · systems ready</span></div></aside><main class="main"><header class="topbar"><div><button class="iconbtn mobile" id="menu" aria-label="Menu">☰</button> <span class="crumb">Nietzsche OS / <b id="crumb">Dashboard</b></span></div><div class="top-actions"><button class="chip" id="modeChip" title="Save status and backups" aria-live="polite">Local workspace</button><button class="iconbtn" id="notify" aria-label="Notifications">◌</button><button class="iconbtn" id="profile"><span id="profileLabel">James</span> ▾</button></div></header>
+<div id="notice" role="alert" hidden><span id="noticeText"></span>
+<button class="secondary" onclick="exportWorkspace()">Export JSON</button><button class="secondary" onclick="show('Settings')">Settings</button></div><section class="content" id="content"></section></main></div>
+<div id="busy" hidden role="status">Opening workspace…</div>
+<dialog id="editDialog" aria-labelledby="dialogTitle"></dialog>
+<div class="toast-stack" id="toasts" role="status"></div>
 <script>
 const nav=[['Dashboard','⌂'],['Projects','▦'],['Tasks','✓'],['Calendar','◷'],['Files','□'],['Notes','✎'],['CRM','♢'],['Finance','$'],['Analytics','⌁'],['AI','✦'],['Automations','⚡']];
 const navEl=document.getElementById('nav'),content=document.getElementById('content'),crumb=document.getElementById('crumb');navEl.innerHTML=nav.map(([n,i])=>`<button data-page="${n}">${i} ${n}</button>`).join('');
 const defaultState={projects:[{id:'p1',name:'American Classics',description:'Classic American car catalog and garage application.',progress:82,status:'Active',updated:'2 min ago'},{id:'p2',name:'Ocean Shine Website',description:'Boat cleaning service website.',progress:64,status:'Active',updated:'1 hr ago'},{id:'p3',name:'Nietzsche OS',description:'Browser-based operating system for work.',progress:41,status:'Active',updated:'Today'},{id:'p4',name:'Client Portal',description:'Client workspace and project portal.',progress:19,status:'Planning',updated:'Yesterday'}],tasks:[{id:'t1',title:'Finish backend architecture',priority:'High',project:'Nietzsche OS',done:false,status:'In Progress',due:'Today'},{id:'t2',title:'Build Projects module',priority:'High',project:'Nietzsche OS',done:false,status:'Todo',due:'Tomorrow'},{id:'t3',title:'Create CRM data model',priority:'Medium',project:'Client Portal',done:false,status:'Todo',due:'Sep 3'},{id:'t4',title:'Design analytics page',priority:'Low',project:'Nietzsche OS',done:true,status:'Done',due:'Aug 30'}],notes:[{id:'n1',title:'Nietzsche OS vision',body:'Browser-based operating system for projects, work, files, people and automation.',updated:'Today',project:'Nietzsche OS'},{id:'n2',title:'Launch checklist',body:'Polish dashboard, finish task workflows, then connect an online backend.',updated:'Yesterday',project:'Nietzsche OS'}],events:[{id:'e1',title:'Nietzsche OS build session',date:'2026-08-31',time:'16:00',project:'Nietzsche OS'},{id:'e2',title:'American Classics review',date:'2026-09-02',time:'14:00',project:'American Classics'},{id:'e3',title:'Client portal planning',date:'2026-09-04',time:'11:00',project:'Client Portal'}],files:[{id:'f1',name:'project-roadmap.md',type:'Markdown',size:'4 KB',updated:'Today',project:'Nietzsche OS',folder:'Nietzsche OS'},{id:'f2',name:'brand-assets.zip',type:'Archive',size:'18 MB',updated:'Yesterday',project:'American Classics',folder:'American Classics'},{id:'f3',name:'database-schema.sql',type:'SQL',size:'12 KB',updated:'Aug 29',project:'Nietzsche OS',folder:'Nietzsche OS'}],folders:[{id:'fo1',name:'Nietzsche OS',parent:''},{id:'fo2',name:'American Classics',parent:''},{id:'fo3',name:'Documents',parent:''},{id:'fo4',name:'Assets',parent:''}],contacts:[{id:'c1',name:'Alex Morgan',company:'Northstar Labs',email:'alex@example.com',status:'Lead'},{id:'c2',name:'Jordan Lee',company:'Harbor Works',email:'jordan@example.com',status:'Client'},{id:'c3',name:'Taylor Brooks',company:'Atlas Studio',email:'taylor@example.com',status:'Prospect'}],activity:[['Nietzsche OS dashboard updated','just now'],['Project system ready','2 min ago'],['American Classics reviewed','1 hr ago'],['Ocean Shine task completed','3 hrs ago']]};
-const ADMIN_KEY='nietzscheAdminUnlocked'; let adminUnlocked=sessionStorage.getItem(ADMIN_KEY)==='1';
-function clone(x){return JSON.parse(JSON.stringify(x))}function loadState(){try{const s=JSON.parse(localStorage.getItem('nietzscheOS'));return {...clone(defaultState),...(s||{}),projects:s?.projects||clone(defaultState.projects),tasks:s?.tasks||clone(defaultState.tasks),notes:s?.notes||clone(defaultState.notes),events:s?.events||clone(defaultState.events),files:s?.files||clone(defaultState.files),folders:s?.folders||clone(defaultState.folders),contacts:s?.contacts||clone(defaultState.contacts),activity:s?.activity||clone(defaultState.activity)}}catch{return clone(defaultState)}}
-let state=loadState(),currentPage='Dashboard',searchOpen=false;state.tasks=state.tasks.map(t=>({...t,status:t.status||(t.done?'Done':'Todo')}));
-function save(){localStorage.setItem('nietzscheOS',JSON.stringify(state));if(window.nietzscheFirebase?.user)window.nietzscheFirebase.saveCloud?.()}function esc(x){return String(x??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-function show(page){currentPage=page;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));crumb.textContent=page;document.getElementById('sidebar').classList.remove('open');({Dashboard:dashboard,Projects:projects,Tasks:tasks,Calendar:calendar,Files:filesPage,Notes:notesPage,CRM:crm,Finance:finance,Analytics:analytics,AI:ai,Automations:automations,Settings:settings,Admin:admin}[page]||dashboard)()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)show(b.dataset.page)});document.getElementById('menu').onclick=()=>document.getElementById('sidebar').classList.toggle('open');document.getElementById('notify').onclick=()=>alert(state.activity[0]?.[0]||'No notifications.');document.getElementById('profile').onclick=()=>settings();
-function header(e,t,s,a=''){return `<div class="heading"><div><span class="eyebrow">${e}</span><h2>${t}</h2><p>${s}</p></div>${a}</div>`}
-function dashboard(){content.innerHTML=header('COMMAND CENTER','Good afternoon, James.','Your workspace at a glance.','<div><button class="primary" onclick="newProject()">+ New Project</button> <button class="iconbtn" onclick="openSearch()">⌕ Search</button></div>')+`<div class="module" style="margin-bottom:14px"><h3>Workspace pulse</h3><p>Your workspace is live. Projects, tasks, notes, files and schedules all run from this command center.</p></div><div class="layout2" style="margin-top:12px"><div class="module"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div><span class="eyebrow">TODAY</span><h3 style="font-size:20px;margin-top:7px">Focused execution</h3><p>Prioritize the work that moves your active projects forward.</p></div><span class="chip">Live</span></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px"><div class="mini"><span>OPEN</span><b>${state.tasks.filter(t=>!t.done).length}</b></div><div class="mini"><span>DUE TODAY</span><b>${state.tasks.filter(t=>t.due==='Today'&&!t.done).length}</b></div><div class="mini"><span>EVENTS</span><b>${state.events.length}</b></div></div></div><div class="module"><span class="eyebrow">QUICK ACCESS</span><h3 style="font-size:20px;margin-top:7px">Open a workspace</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px"><button class="secondary" onclick="show('Projects')">Projects</button><button class="secondary" onclick="show('Tasks')">Tasks</button><button class="secondary" onclick="show('Files')">Files</button><button class="secondary" onclick="show('Notes')">Notes</button></div></div></div><div class="grid4"><div class="metric"><small>ACTIVE PROJECTS</small><strong>${state.projects.length}</strong><div class="trend">${state.projects.filter(p=>p.status==='Active').length} active</div></div><div class="metric"><small>OPEN TASKS</small><strong>${state.tasks.filter(t=>!t.done).length}</strong><div class="trend">${state.tasks.filter(t=>t.due==='Today'&&!t.done).length} due today</div></div><div class="metric"><small>COMPLETION</small><strong>${Math.round(state.tasks.filter(t=>t.done).length/Math.max(1,state.tasks.length)*100)}%</strong><div class="trend">Task completion</div></div><div class="metric"><small>SYSTEM HEALTH</small><strong>99.99%</strong><div class="trend">All services online</div></div></div><div class="layout2"><div class="card"><div class="cardhead"><h3>PROJECTS</h3><button class="iconbtn" onclick="show('Projects')">View all</button></div><div class="body">${state.projects.slice(0,5).map(p=>`<div class="project" onclick="openProject('${p.id}')" style="cursor:pointer"><div style="flex:1"><b>${esc(p.name)}</b><div><span>${esc(p.status)}</span></div><div class="bar"><i style="width:${p.progress}%"></i></div></div><span>${p.progress}%</span></div>`).join('')}</div></div><div class="card"><div class="cardhead"><h3>RECENT ACTIVITY</h3></div><div class="body activity">${state.activity.slice(0,8).map(e=>`<div class="event"><span class="pin"></span><div><b>${esc(e[0])}</b><p>${esc(e[1])}</p></div></div>`).join('')}</div></div></div>`}
-function projects(){content.innerHTML=header('WORKSPACE','Projects','Everything you’re building, in one place.','<button class="primary" onclick="newProject()">+ New Project</button>')+`<div class="card"><div class="cardhead"><h3>ALL PROJECTS</h3><span class="chip">${state.projects.length} projects</span></div><div class="body">${state.projects.map(p=>`<div class="project"><div onclick="openProject('${p.id}')" style="cursor:pointer;flex:1"><b>${esc(p.name)}</b><div><span>${esc(p.status)} · ${esc(p.updated)}</span></div><div class="bar"><i style="width:${p.progress}%"></i></div></div><div style="display:flex;gap:7px;align-items:center"><span class="chip">${p.progress}%</span><button class="iconbtn" onclick="editProject('${p.id}')">Edit</button><button class="iconbtn" onclick="deleteProject('${p.id}')" style="color:#ff8b8b">Delete</button></div></div>`).join('')}</div></div>`}
-function openProject(id){const p=state.projects.find(x=>x.id===id);if(!p)return;const ts=state.tasks.filter(t=>t.project===p.name),ns=state.notes.filter(n=>n.project===p.name),fs=state.files.filter(f=>f.project===p.name),es=state.events.filter(e=>e.project===p.name);content.innerHTML=header('PROJECT',esc(p.name),`${esc(p.status)} · last updated ${esc(p.updated)}`,'<div style="display:flex;gap:8px"><button class="iconbtn" onclick="editProject(\''+p.id+'\')">Edit</button><button class="primary" onclick="newTask(\''+esc(p.name)+'\')">+ Task</button></div>')+`<div class="grid4"><div class="metric"><small>PROGRESS</small><strong>${p.progress}%</strong><div class="bar"><i style="width:${p.progress}%"></i></div></div><div class="metric"><small>TASKS</small><strong>${ts.length}</strong></div><div class="metric"><small>OPEN</small><strong>${ts.filter(t=>!t.done).length}</strong></div><div class="metric"><small>STATUS</small><strong style="font-size:18px">${esc(p.status)}</strong></div></div><div class="module project-overview"><h3>PROJECT OVERVIEW</h3><p>${esc(p.description||'No project description yet.')}</p><div class="related-stats"><div><b>${fs.length}</b><span>Files</span></div><div><b>${ns.length}</b><span>Notes</span></div><div><b>${es.length}</b><span>Events</span></div><div><b>${ts.filter(t=>t.done).length}</b><span>Completed</span></div></div></div><div class="layout2"><div class="card"><div class="cardhead"><h3>PROJECT TASKS</h3><button class="iconbtn" onclick="show('Tasks')">Open board</button></div><div class="body">${ts.slice(0,8).map(t=>`<div class="task" onclick="toggleTask('${t.id}')" style="cursor:pointer"><div><b>${esc(t.title)}</b><div><span>${esc(t.priority)} · ${esc(t.due)}</span></div></div><span class="chip">${t.done?'Done':esc(t.status)}</span></div>`).join('')||'<p style="color:var(--muted)">No tasks yet.</p>'}</div></div><div class="card"><div class="cardhead"><h3>PROJECT NOTES</h3><button class="iconbtn" onclick="newNote('${esc(p.name)}')">+ Note</button></div><div class="body">${ns.map(n=>`<div class="project"><div><b>${esc(n.title)}</b><div><span>${esc(n.updated)}</span></div></div><button class="iconbtn" onclick="show('Notes')">Open</button></div>`).join('')||'<p style="color:var(--muted)">No project notes.</p>'}</div></div></div><div class="layout2"><div class="card"><div class="cardhead"><h3>PROJECT FILES</h3><button class="iconbtn" onclick="newFile('${esc(p.name)}')">+ File</button></div><div class="body">${fs.map(f=>`<div class="project"><div><b>${esc(f.name)}</b><div><span>${esc(f.type)} · ${esc(f.size)}</span></div></div><button class="iconbtn" onclick="show('Files')">Open</button></div>`).join('')||'<p style="color:var(--muted)">No project files.</p>'}</div></div><div class="card"><div class="cardhead"><h3>UPCOMING EVENTS</h3><button class="iconbtn" onclick="newEvent('${esc(p.name)}')">+ Event</button></div><div class="body">${es.slice(0,5).map(e=>`<div class="project"><div><b>${esc(e.title)}</b><div><span>${esc(e.date)} · ${esc(e.time)}</span></div></div><span class="chip">Scheduled</span></div>`).join('')||'<p style="color:var(--muted)">No project events.</p>'}</div></div></div>`}
-function tasks(){content.innerHTML=header('WORKSPACE','Tasks','A command board for everything that needs to happen next.','<button class="primary" onclick="newTask()">+ New Task</button>')+`<div class="kpis"><div class="mini"><span>TOTAL</span><b>${state.tasks.length}</b></div><div class="mini"><span>TODO</span><b>${state.tasks.filter(t=>!t.done&&t.status!=='In Progress').length}</b></div><div class="mini"><span>IN PROGRESS</span><b>${state.tasks.filter(t=>!t.done&&t.status==='In Progress').length}</b></div><div class="mini"><span>DONE</span><b>${state.tasks.filter(t=>t.done).length}</b></div><div class="mini"><span>HIGH</span><b>${state.tasks.filter(t=>t.priority==='High'&&!t.done).length}</b></div><div class="mini"><span>DUE TODAY</span><b>${state.tasks.filter(t=>t.due==='Today'&&!t.done).length}</b></div></div><div class="board">${['Todo','In Progress','Done'].map(l=>`<div class="lane"><div class="lanehead"><b>${l}</b><span>${laneTasks(l).length}</span></div><div class="dropzone" ondragover="event.preventDefault()" ondrop="dropTask(event,'${l}')">${laneTasks(l).map(taskCard).join('')||'<p style="color:var(--muted);font-size:11px;padding:8px">Drop tasks here.</p>'}</div></div>`).join('')}</div>`}
-function laneTasks(l){return state.tasks.filter(t=>l==='Done'?t.done:(!t.done&&(l==='In Progress'?t.status==='In Progress':t.status!=='In Progress')))}function taskCard(t){return `<div class="taskcard" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}')"><b>${esc(t.title)}</b><small>${esc(t.project)} · ${esc(t.priority)} · ${esc(t.due)}</small></div>`}function dropTask(ev,l){const t=state.tasks.find(x=>x.id===ev.dataTransfer.getData('text/plain'));if(!t)return;t.done=l==='Done';t.status=l==='In Progress'?'In Progress':'Todo';state.activity.unshift(['Task moved: '+t.title,'just now']);save();tasks()}
-function toggleTask(id){const t=state.tasks.find(x=>x.id===id);if(!t)return;t.done=!t.done;t.status=t.done?'Done':(t.status==='Done'?'Todo':t.status);state.activity.unshift([(t.done?'Task completed: ':'Task reopened: ')+t.title,'just now']);save();if(currentPage==='Tasks')tasks();else if(currentPage==='Dashboard')dashboard();else{const p=state.projects.find(x=>x.name===t.project);if(p)openProject(p.id)}}
-function projectModal(mode='new',id=''){const p=id?state.projects.find(x=>x.id===id):null;const d=document.createElement('div');d.className='modal';d.id='projectModal';d.innerHTML=`<div class="modalbox"><div class="modalhead"><h3>${mode==='edit'?'Edit project':'Create project'}</h3><button class="iconbtn" onclick="closeProjectModal()">✕</button></div><div class="modalbody"><div class="field"><label>PROJECT NAME</label><input id="pmName" value="${esc(p?.name||'')}" placeholder="e.g. Nietzsche OS"></div><div class="field"><label>DESCRIPTION</label><textarea id="pmDesc" placeholder="What is this project?">${esc(p?.description||'')}</textarea></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="field"><label>STATUS</label><select id="pmStatus"><option>Planning</option><option>Active</option><option>On Hold</option><option>Complete</option></select></div><div class="field"><label>PROGRESS</label><input id="pmProgress" type="number" min="0" max="100" value="${p?.progress||0}"></div></div></div><div class="modalactions"><button class="secondary" onclick="closeProjectModal()">Cancel</button><button class="primary" onclick="saveProjectModal('${mode}','${id}')">${mode==='edit'?'Save changes':'Create project'}</button></div></div>`;document.body.appendChild(d);document.getElementById('pmStatus').value=p?.status||'Planning';document.getElementById('pmName').focus()}
-function closeProjectModal(){document.getElementById('projectModal')?.remove()}function newProject(){projectModal('new')}function editProject(id){projectModal('edit',id)}function saveProjectModal(mode,id){const name=document.getElementById('pmName').value.trim();if(!name)return;const p={name,description:document.getElementById('pmDesc').value.trim(),status:document.getElementById('pmStatus').value,progress:Math.max(0,Math.min(100,Number(document.getElementById('pmProgress').value)||0))};if(mode==='new'){const pid='p'+Date.now();state.projects.unshift({id:pid,...p,updated:'just now'});state.activity.unshift(['Project created: '+name,'just now']);save();closeProjectModal();projects()}else{const old=state.projects.find(x=>x.id===id);if(!old)return;const oldName=old.name;Object.assign(old,p,{updated:'just now'});state.tasks.forEach(t=>{if(t.project===oldName)t.project=name});state.notes.forEach(n=>{if(n.project===oldName)n.project=name});state.files.forEach(f=>{if(f.project===oldName)f.project=name});state.events.forEach(e=>{if(e.project===oldName)e.project=name});state.activity.unshift(['Project updated: '+name,'just now']);save();closeProjectModal();openProject(id)}}
-function deleteProject(id){const p=state.projects.find(x=>x.id===id);if(!p||!confirm('Delete project “'+p.name+'” and its tasks?'))return;state.projects=state.projects.filter(x=>x.id!==id);state.tasks=state.tasks.filter(t=>t.project!==p.name);state.activity.unshift(['Project deleted: '+p.name,'just now']);save();projects()}
-function newTask(project=''){const title=prompt('Task name');if(!title?.trim())return;const priority=prompt('Priority: High, Medium, or Low','Medium')||'Medium';const proj=project||prompt('Project name','Nietzsche OS')||'Nietzsche OS';state.tasks.unshift({id:'t'+Date.now(),title:title.trim(),priority,project:proj,done:false,status:'Todo',due:'New'});state.activity.unshift(['Task created: '+title.trim(),'just now']);save();project?openProject(state.projects.find(p=>p.name===proj)?.id):tasks()}
-function notesPage(){const filter=window.noteProject||'';const notes=state.notes.filter(n=>!filter||n.project===filter);const n=notes.find(x=>x.id===window.activeNoteId)||notes[0];window.activeNoteId=n?.id||null;const toolbar=`<div style="display:flex;gap:8px"><select class="select" style="width:auto" onchange="window.noteProject=this.value;notesPage()"><option value="">All projects</option>${state.projects.map(p=>`<option value="${esc(p.name)}" ${filter===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="primary" onclick="newNote()">+ Note</button></div>`;content.innerHTML=header('WORKSPACE','Notes','Write, capture and organize ideas.',toolbar)+`<div class="card"><div class="noteboard"><div class="notelist">${notes.map(x=>`<div class="noteitem ${x.id===window.activeNoteId?'active':''}" onclick="selectNote('${x.id}')"><b>${esc(x.title)}</b><div><small style="color:var(--muted)">${esc(x.project||'No project')} · ${esc(x.updated)}</small></div></div>`).join('')||'<p style="padding:10px;color:var(--muted)">No notes.</p>'}</div><div class="editor">${n?`<input id="noteTitle" value="${esc(n.title)}" oninput="updateNote()"><div class="chip" style="display:inline-block;margin:10px 0">${esc(n.project||'No project')}</div><textarea id="noteBody" oninput="updateNote()">${esc(n.body)}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="danger" onclick="deleteNote('${n.id}')">Delete</button><span class="chip" style="margin-left:auto">Auto-saved locally</span></div>`:'<p style="color:var(--muted)">Create a note to begin.</p>'}</div></div></div>`}
-function selectNote(id){window.activeNoteId=id;notesPage()}function updateNote(){const n=state.notes.find(x=>x.id===window.activeNoteId);if(!n)return;n.title=document.getElementById('noteTitle').value||'Untitled';n.body=document.getElementById('noteBody').value;n.updated='just now';save()}function newNote(project=''){const title=prompt('Note title');if(!title?.trim())return;const body=prompt('Note text')||'';state.notes.unshift({id:'n'+Date.now(),title:title.trim(),body,updated:'just now',project:project||window.noteProject||''});state.activity.unshift(['Note created: '+title.trim(),'just now']);save();notesPage()}function deleteNote(id){state.notes=state.notes.filter(n=>n.id!==id);save();notesPage()}
-function calendar(){const filter=window.calendarProject||'',y=2026,m=7,days=new Date(y,m+1,0).getDate(),first=new Date(y,m,1).getDay();let cells='';for(let i=0;i<first;i++)cells+='<div class="calcell"></div>';for(let d=1;d<=days;d++){const iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,evs=state.events.filter(e=>e.date===iso&&(!filter||e.project===filter));cells+=`<div class="calcell"><div class="calnum">${d}</div>${evs.map(e=>`<div class="eventpill">${esc(e.time)} ${esc(e.title)}</div>`).join('')}</div>`}content.innerHTML=header('WORKSPACE','Calendar','August 2026 planning view.',`<div style="display:flex;gap:8px"><select class="select" style="width:auto" onchange="window.calendarProject=this.value;calendar()"><option value="">All projects</option>${state.projects.map(p=>`<option value="${esc(p.name)}" ${filter===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="primary" onclick="newEvent()">+ Event</button></div>`)+`<div class="card"><div class="cardhead"><h3>AUGUST 2026</h3><span class="chip">${state.events.filter(e=>!filter||e.project===filter).length} events</span></div><div class="body"><div class="calgrid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="calcell calhead">${d}</div>`).join('')}${cells}</div></div></div>`}
-function newEvent(project=''){const title=prompt('Event title');if(!title?.trim())return;const date=prompt('Date (YYYY-MM-DD)','2026-09-05')||'2026-09-05',time=prompt('Time (HH:MM)','12:00')||'12:00';state.events.unshift({id:'e'+Date.now(),title:title.trim(),date,time,project:project||window.calendarProject||''});state.activity.unshift(['Event created: '+title.trim(),'just now']);save();project?openProject(state.projects.find(p=>p.name===project)?.id):calendar()}
-function filesPage(){const current=window.currentFolder||'',folders=state.folders.filter(f=>(f.parent||'')===current),files=state.files.filter(f=>(f.folder||'')===current);content.innerHTML=header('WORKSPACE','Files','Organize files into folders and keep them attached to projects.','<div style="display:flex;gap:8px"><button class="secondary" onclick="newFolder()">+ Folder</button><button class="primary" onclick="newFile()">+ New File</button></div>')+`<div class="card"><div class="filetoolbar"><button class="secondary" onclick="goRootFolder()">Workspace</button>${current?`<button class="secondary" onclick="goParentFolder()">← Up</button><span class="chip">${esc(current)}</span>`:''}<span class="chip" style="margin-left:auto">${files.length} files · ${folders.length} folders</span></div>${folders.map(f=>`<div class="folderrow"><span>▰ ${esc(f.name)}</span><button class="iconbtn" onclick="openFolder('${f.id}')">Open</button></div>`).join('')||'<div style="padding:12px 16px;color:var(--muted)">No folders here.</div>'}<div class="folderrow" style="font-size:11px;color:var(--muted)">FILES</div><div class="filegrid">${files.map(f=>`<div class="fileitem" onclick="fileMenu('${f.id}')"><div class="fileicon">□</div><b>${esc(f.name)}</b><small>${esc(f.type)} · ${esc(f.size)}${f.project?' · '+esc(f.project):''}</small></div>`).join('')||'<div style="padding:12px;color:var(--muted)">No files here.</div>'}</div></div>`}
-function newFolder(){const name=prompt('Folder name');if(!name?.trim())return;state.folders.unshift({id:'fo'+Date.now(),name:name.trim(),parent:window.currentFolder||'',project:''});save();filesPage()}function openFolder(id){const f=state.folders.find(x=>x.id===id);if(!f)return;window.currentFolder=f.name;filesPage()}function goRootFolder(){window.currentFolder='';filesPage()}function goParentFolder(){window.currentFolder='';filesPage()}function newFile(project=''){const name=prompt('File name');if(!name?.trim())return;state.files.unshift({id:'f'+Date.now(),name:name.trim(),type:prompt('Type','Document')||'Document',size:'0 KB',updated:'just now',project:project||'',folder:window.currentFolder||''});save();project?openProject(state.projects.find(p=>p.name===project)?.id):filesPage()}function fileMenu(id){const f=state.files.find(x=>x.id===id);if(!f)return;const a=prompt(f.name+'\nType: '+f.type+'\nSize: '+f.size+'\n\nType DELETE to remove.','');if(a==='DELETE'){state.files=state.files.filter(x=>x.id!==id);save();filesPage()}}
-function crm(){content.innerHTML=header('WORKSPACE','CRM','Contacts, prospects and clients.','<button class="primary" onclick="newContact()">+ Contact</button>')+`<div class="grid4"><div class="metric"><small>CONTACTS</small><strong>${state.contacts.length}</strong></div><div class="metric"><small>CLIENTS</small><strong>${state.contacts.filter(c=>c.status==='Client').length}</strong></div><div class="metric"><small>LEADS</small><strong>${state.contacts.filter(c=>c.status==='Lead').length}</strong></div><div class="metric"><small>PROSPECTS</small><strong>${state.contacts.filter(c=>c.status==='Prospect').length}</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>CONTACTS</h3></div><div class="body">${state.contacts.map(c=>`<div class="project"><div><b>${esc(c.name)}</b><div><span>${esc(c.company)} · ${esc(c.email)}</span></div></div><span class="chip">${esc(c.status)}</span></div>`).join('')}</div></div>`}function newContact(){const name=prompt('Name');if(!name?.trim())return;state.contacts.unshift({id:'c'+Date.now(),name:name.trim(),company:prompt('Company')||'',email:prompt('Email')||'',status:prompt('Status: Lead, Client, Prospect','Lead')||'Lead'});save();crm()}
-function finance(){content.innerHTML=header('SYSTEM','Finance','Financial snapshot for the workspace.','<button class="primary" onclick="alert(\'Finance ledger is next.\')">+ Transaction</button>')+`<div class="grid4"><div class="metric"><small>INCOME</small><strong>$12,450</strong></div><div class="metric"><small>EXPENSES</small><strong>$3,280</strong></div><div class="metric"><small>NET</small><strong>$9,170</strong></div><div class="metric"><small>RUNWAY</small><strong>7.4 mo</strong></div></div><div class="module" style="margin-top:14px"><h3>Finance engine</h3><p>Ledger, invoices, recurring expenses, budgets and reports will plug into this section.</p></div>`}
-function analytics(){const done=state.tasks.filter(t=>t.done).length;content.innerHTML=header('SYSTEM','Analytics','Operational metrics from your workspace.','<button class="iconbtn" onclick="show(\'Dashboard\')">Back</button>')+`<div class="grid4"><div class="metric"><small>PROJECTS</small><strong>${state.projects.length}</strong></div><div class="metric"><small>OPEN TASKS</small><strong>${state.tasks.length-done}</strong></div><div class="metric"><small>COMPLETED</small><strong>${done}</strong></div><div class="metric"><small>AVG PROJECT</small><strong>${Math.round(state.projects.reduce((a,p)=>a+p.progress,0)/Math.max(1,state.projects.length))}%</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>PROJECT PERFORMANCE</h3></div><div class="body">${state.projects.map(p=>`<div class="project"><div style="flex:1"><b>${esc(p.name)}</b><div class="bar"><i style="width:${p.progress}%"></i></div></div><span>${p.progress}%</span></div>`).join('')}</div></div>`}
-function ai(){content.innerHTML=header('INTELLIGENCE','Nietzsche AI','Gemini-powered assistance inside your workspace.','<button class="primary" onclick="openAIChat()">New chat</button>')+`<div class="layout2"><div class="card"><div class="cardhead"><h3>AI CHAT</h3><span class="chip" id="aiStatus">Checking…</span></div><div class="body"><div id="aiMessages" style="display:grid;gap:10px;max-height:440px;overflow:auto"><div class="module"><h3>Nietzsche Intelligence</h3><p>Connect Appwrite in Settings → Appwrite, then ask a question here.</p></div></div><div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px"><textarea id="aiInput" style="min-height:90px;border:1px solid var(--line);background:#0b0f14;color:#fff;padding:12px;border-radius:9px" placeholder="Ask Nietzsche AI…"></textarea><button class="primary" onclick="sendAI()">Send</button></div></div></div><div class="card"><div class="cardhead"><h3>WORKSPACE CONTEXT</h3></div><div class="body"><div class="project"><div><b>Projects</b><div><span>${state.projects.length} projects</span></div></div></div><div class="project"><div><b>Open tasks</b><div><span>${state.tasks.filter(t=>!t.done).length} tasks</span></div></div></div><div class="project"><div><b>Notes</b><div><span>${state.notes.length} notes</span></div></div></div><div class="project"><div><b>Events</b><div><span>${state.events.length} events</span></div></div></div></div></div></div>`;updateAIStatus()}
-function openAIChat(){show('AI');setTimeout(()=>document.getElementById('aiInput')?.focus(),60)}
-async function sendAI(){const input=document.getElementById('aiInput');if(!input)return;const q=input.value.trim();if(!q)return;const box=document.getElementById('aiMessages');box.insertAdjacentHTML('beforeend',`<div class="module"><b>You</b><p style="margin-top:6px">${esc(q)}</p></div>`);input.value='';if(!window.nietzscheFirebase?.aiReady){box.insertAdjacentHTML('beforeend','<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px">Connect Appwrite in Settings → Appwrite first.</p></div>');return}const id='thinking'+Date.now();box.insertAdjacentHTML('beforeend',`<div class="module" id="${id}"><b>Nietzsche AI</b><p style="margin-top:6px">Thinking…</p></div>`);try{const context=`You are Nietzsche AI inside Nietzsche OS. Be concise, practical, and specific. Workspace has ${state.projects.length} projects, ${state.tasks.filter(t=>!t.done).length} open tasks, ${state.notes.length} notes and ${state.events.length} events. Projects: ${state.projects.map(p=>p.name+' ('+p.progress+'%)').join(', ')}. Open tasks: ${state.tasks.filter(t=>!t.done).map(t=>t.title).join(', ')}.`;const text=await window.nietzscheFirebase.generate(q,context);document.getElementById(id)?.remove();box.insertAdjacentHTML('beforeend',`<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px;white-space:pre-wrap">${esc(text)}</p></div>`)}catch(err){document.getElementById(id)?.remove();box.insertAdjacentHTML('beforeend',`<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px">AI error: ${esc(err.message||String(err))}</p></div>`)}box.scrollTop=box.scrollHeight}
-function updateAIStatus(){const e=document.getElementById('aiStatus');if(e)e.textContent=window.nietzscheFirebase?.aiReady?'AI ONLINE':'AI NOT CONNECTED'}function automations(){content.innerHTML=header('SYSTEM','Automations','Rules that run work for you.','<button class="primary" onclick="alert(\'Automation builder is the next subsystem.\')">+ Automation</button>')+`<div class="card"><div class="cardhead"><h3>WORKFLOWS</h3></div><div class="body">${['Weekly project review','Overdue task reminder','New client follow-up'].map((x,i)=>`<div class="project"><div><b>${x}</b><div><span>${i===0?'Every Monday':i===1?'Daily':'When contact is added'}</span></div></div><span class="chip">${i<2?'Enabled':'Draft'}</span></div>`).join('')}</div></div>`}
-function settings(){content.innerHTML=header('SYSTEM','Settings','Appwrite connection, authentication, cloud sync, storage, and AI.','')+`<div class="card"><div class="cardhead"><h3>APPWRITE</h3><span class="chip" id="appwriteStatus">Checking…</span></div><div class="body"><div class="module"><h3>Appwrite Web App</h3><p>Connect Nietzsche OS directly to Appwrite. No local Node.js is required for the browser app.</p><div class="field"><label>ENDPOINT</label><input id="aw_endpoint" placeholder="https://cloud.appwrite.io/v1"></div><div class="field"><label>PROJECT ID</label><input id="aw_projectId"></div><div class="field"><label>DATABASE ID</label><input id="aw_databaseId" placeholder="nietzsche"></div><div class="field"><label>WORKSPACE TABLE ID</label><input id="aw_tableId" placeholder="workspace"></div><div class="field"><label>STORAGE BUCKET ID (OPTIONAL)</label><input id="aw_bucketId" placeholder="files"></div><div class="field"><label>AI FUNCTION ID (OPTIONAL)</label><input id="aw_aiFunctionId" placeholder="nietzsche-ai"></div><div style="display:flex;gap:8px;margin-top:12px"><button class="primary" onclick="connectAppwrite()">Connect Appwrite</button><button class="secondary" onclick="disconnectAppwrite()">Disconnect</button></div></div><div class="project"><div><b>Authentication</b><div><span id="authStatus">Not connected</span></div></div><button class="iconbtn" onclick="openAuth()">Login / Sign up</button></div><div class="project"><div><b>TablesDB</b><div><span>Cloud workspace sync</span></div></div><span class="chip" id="firestoreStatus">Not connected</span></div><div class="project"><div><b>Storage</b><div><span>Ready for actual file uploads</span></div></div><span class="chip" id="storageStatus">Not connected</span></div><div class="project"><div><b>Nietzsche AI</b><div><span>Appwrite Function + Gemini</span></div></div><span class="chip" id="aiSettingsStatus">Not connected</span></div></div></div>`;hydrateAppwriteSettings()}
-async function adminOverview(){if(!window.nietzscheFirebase?.isAdmin)return null;const fn=httpsCallable(window.nietzscheFirebase.functions,'getAdminOverview');return (await fn()).data}
-async function setAdminRole(uid,admin){const fn=httpsCallable(window.nietzscheFirebase.functions,'setAdminRole');return (await fn({uid,admin})).data}
-async function setUserDisabled(uid,disabled){const fn=httpsCallable(window.nietzscheFirebase.functions,'setUserDisabled');return (await fn({uid,disabled})).data}
-function renderAdminLive(data){const box=document.getElementById('adminLive');if(!box)return;box.innerHTML=`<div class="grid4"><div class="metric"><small>USERS</small><strong>${data.counts.users}</strong><div class="trend">Appwrite Auth</div></div><div class="metric"><small>PROJECTS</small><strong>${data.counts.projects}</strong><div class="trend">Cloud inventory</div></div><div class="metric"><small>TASKS</small><strong>${data.counts.tasks}</strong><div class="trend">Cloud inventory</div></div><div class="metric"><small>CONTACTS</small><strong>${data.counts.contacts}</strong><div class="trend">Cloud inventory</div></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>USER DIRECTORY</h3><span class="live-sync">● Live</span></div><div class="body">${data.users.map(u=>`<div class="project"><div><b>${esc(u.email||u.uid)}</b><div><span>${u.admin?'Administrator':'User'} · ${u.disabled?'Disabled':'Active'}${u.emailVerified?' · Verified':''}</span></div></div><div class="admin-user-actions">${u.uid===window.nietzscheFirebase.user?.uid?'<span class="admin-badge">CURRENT ACCOUNT</span>':`<button class="iconbtn" onclick="adminToggle('${u.uid}',${u.admin?'false':'true'})">${u.admin?'Revoke admin':'Make admin'}</button><button class="iconbtn" onclick="adminDisable('${u.uid}',${u.disabled?'false':'true'})">${u.disabled?'Enable':'Disable'}</button>`}</div></div>`).join('')}</div></div>`}
-async function refreshAdmin(){if(!window.nietzscheFirebase?.isAdmin){toast('Admin unavailable','Sign in with an administrator account.','danger');return}try{const data=await adminOverview();renderAdminLive(data)}catch(e){toast('Admin service error',e.message||String(e),'danger')}}
-async function adminToggle(uid,admin){try{await setAdminRole(uid,admin);toast(admin?'Administrator granted':'Administrator revoked','The target user must sign in again to refresh their ID token.');await refreshAdmin()}catch(e){toast('Role change failed',e.message||String(e),'danger')}}
-async function adminDisable(uid,disabled){try{await setUserDisabled(uid,disabled);toast(disabled?'Account disabled':'Account enabled','Appwrite Authentication was updated.');await refreshAdmin()}catch(e){toast('Account change failed',e.message||String(e),'danger')}}
-function admin(){
-if(!window.nietzscheFirebase?.isAdmin){content.innerHTML=header('SYSTEM','Admin Console','Privileged controls are protected by Appwrite Authentication.','')+`<div class="module"><span class="eyebrow">SECURED</span><h3>Administrator access required</h3><p>This console no longer trusts a browser-only password. Sign in with a Appwrite account that has the <b>admin=true</b> custom claim.</p><button class="primary" onclick="openAuth()">Sign in</button><p style="margin-top:12px;font-size:11px;color:var(--muted)">The first administrator must be granted by the included server-side bootstrap script.</p></div>`;return}
-const p=adminPrefs();content.innerHTML=header('SYSTEM','Admin Console','Live operator controls for Nietzsche OS.','<div class="admin-security"><span class="admin-badge">ADMIN</span><button class="secondary" onclick="refreshAdmin()">Refresh</button><button class="secondary" onclick="lockAdmin()">Lock UI</button></div>')+`<div id="adminLive"><div class="module"><h3>Loading live admin data…</h3><p>Calling the protected Appwrite Functions API.</p></div></div><div class="layout2" style="margin-top:14px"><div class="admin-panel card"><div class="cardhead"><h3>SYSTEM CONTROLS</h3></div><div class="body"><label style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><input type="checkbox" ${p.maintenance?'checked':''} onchange="toggleAdminPref('maintenance',this.checked)"> Maintenance mode</label><label style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><input type="checkbox" ${p.allowSignup?'checked':''} onchange="toggleAdminPref('allowSignup',this.checked)"> Allow new signups</label><label style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><input type="checkbox" ${p.aiEnabled?'checked':''} onchange="toggleAdminPref('aiEnabled',this.checked)"> Enable Nietzsche AI</label><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" ${p.telemetry?'checked':''} onchange="toggleAdminPref('telemetry',this.checked)"> Diagnostics telemetry</label></div></div><div class="admin-panel card"><div class="cardhead"><h3>DATA TOOLS</h3></div><div class="body"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" onclick="adminExport()">Export workspace</button><button class="secondary" onclick="adminImport()">Import workspace</button><button class="danger" onclick="adminReset()">Reset demo</button></div><p style="color:var(--muted);font-size:11px;margin-top:12px">Local export/import tools remain available. User administration is now handled by trusted Cloud Functions.</p></div></div></div>`;refreshAdmin()}
-function unlockAdmin(){const val=document.getElementById('adminPass')?.value||'';if(val==='NietzscheAdmin'){adminUnlocked=true;sessionStorage.setItem(ADMIN_KEY,'1');toast('Admin unlocked','Operator console is available for this tab.');show('Admin')}else{toast('Access denied','Incorrect administrator passcode.','danger');const el=document.getElementById('adminPass');if(el){el.value='';el.focus()}}}
-function lockAdmin(){adminUnlocked=false;sessionStorage.removeItem(ADMIN_KEY);show('Dashboard');toast('Admin locked','Operator session ended.')}
-function adminExport(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nietzsche-os-workspace.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Workspace exported','JSON snapshot downloaded.')}
-function adminImport(){const input=document.createElement('input');input.type='file';input.accept='application/json';input.onchange=()=>{const file=input.files?.[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const incoming=JSON.parse(r.result);if(!incoming.projects||!incoming.tasks)throw new Error('Invalid workspace file');state={...state,...incoming};save();show('Admin');toast('Workspace imported','The selected snapshot is now active.')}catch(e){toast('Import failed',e.message||'Invalid JSON.','danger')}};r.readAsText(file)};input.click()}
-function adminReset(){if(!confirm('Reset the local workspace to the demo dataset?'))return;state=clone(defaultState);save();show('Admin');toast('Workspace rebuilt','Demo data restored.')}
-function adminClear(){if(!confirm('Clear ALL local Nietzsche OS data from this browser?'))return;localStorage.removeItem('nietzscheOS');state=clone(defaultState);show('Admin');toast('Local data cleared','The browser workspace was cleared.','danger')}
-
-function openSearch(){if(searchOpen)return;searchOpen=true;const d=document.createElement('div');d.className='palette';d.id='searchOverlay';d.innerHTML=`<div class="palettebox"><input id="searchInput" autofocus placeholder="Search or run a command…"><div class="palette-results" id="searchResults"></div></div>`;document.body.appendChild(d);d.onclick=e=>{if(e.target===d)closeSearch()};document.getElementById('searchInput').oninput=e=>search(e.target.value);search('')}function closeSearch(){document.getElementById('searchOverlay')?.remove();searchOpen=false}
-function search(q){const r=document.getElementById('searchResults');const term=q.toLowerCase().trim(),rows=[];nav.forEach(([n])=>{if(!term||n.toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="nav" data-page="${n}"><b>Open ${n}</b><span>Navigation</span></div>`)});[['New Project','newproject'],['New Task','newtask'],['New Note','newnote'],['New Event','newevent']].forEach(([n,c])=>{if(!term||n.toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="${c}"><b>${n}</b><span>Command</span></div>`)});state.projects.filter(p=>p.name.toLowerCase().includes(term)).slice(0,8).forEach(p=>rows.push(`<div class="palrow" data-cmd="project" data-id="${p.id}"><b>${esc(p.name)}</b><span>Project</span></div>`));r.innerHTML=rows.slice(0,20).join('')||'<div style="padding:14px;color:var(--muted)">No matches.</div>'}
-document.addEventListener('click',e=>{const row=e.target.closest('.palrow');if(!row)return;const c=row.dataset.cmd;if(c==='nav')show(row.dataset.page);else if(c==='newproject')newProject();else if(c==='newtask')newTask();else if(c==='newnote')newNote();else if(c==='newevent')newEvent();else if(c==='project')openProject(row.dataset.id);closeSearch()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();closeProjectModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch()}});
-function hydrateAppwriteSettings(){const c=window.nietzscheFirebase?.config||{};for(const [k,id] of [['endpoint','aw_endpoint'],['projectId','aw_projectId'],['databaseId','aw_databaseId'],['tableId','aw_tableId'],['bucketId','aw_bucketId'],['aiFunctionId','aw_aiFunctionId']]){const e=document.getElementById(id);if(e)e.value=c[k]||''}const s=document.getElementById('appwriteStatus');if(s)s.textContent=window.nietzscheFirebase?.connected?'Connected':'Not connected';const fs=document.getElementById('firestoreStatus');if(fs)fs.textContent=window.nietzscheFirebase?.firestoreReady?'Connected':'Not connected';const st=document.getElementById('storageStatus');if(st)st.textContent=window.nietzscheFirebase?.storageReady?'Connected':'Not connected';const ai=document.getElementById('aiSettingsStatus');if(ai)ai.textContent=window.nietzscheFirebase?.aiReady?'Connected':'Not connected';const au=document.getElementById('authStatus');if(au)au.textContent=window.nietzscheFirebase?.user?.email||'Not signed in';const pl=document.getElementById('profileLabel');if(pl)pl.textContent=window.nietzscheFirebase?.user?.name||window.nietzscheFirebase?.user?.email?.split('@')[0]||'James'}
-async function connectAppwrite(){const config={endpoint:document.getElementById('aw_endpoint')?.value.trim()||'https://cloud.appwrite.io/v1',projectId:document.getElementById('aw_projectId')?.value.trim(),databaseId:document.getElementById('aw_databaseId')?.value.trim(),tableId:document.getElementById('aw_tableId')?.value.trim(),bucketId:document.getElementById('aw_bucketId')?.value.trim(),aiFunctionId:document.getElementById('aw_aiFunctionId')?.value.trim()};if(!config.projectId||!config.databaseId||!config.tableId){alert('Project ID, Database ID, and Workspace Table ID are required.');return}try{await window.nietzscheFirebase.init(config);toast('Appwrite connected','Nietzsche OS is connected to Appwrite.');settings()}catch(e){alert('Appwrite connection failed: '+(e.message||e))}}
-function disconnectAppwrite(){window.nietzscheFirebase?.disconnect();settings()}
-function openAuth(){if(!window.nietzscheFirebase?.connected){alert('Connect Appwrite first.');return}const mode=(prompt('Type LOGIN or SIGNUP','LOGIN')||'LOGIN').toUpperCase(),email=prompt('Email');if(!email)return;const password=prompt('Password');if(!password)return;window.nietzscheFirebase.authFlow(mode,email,password).then(()=>{toast('Authentication successful','Appwrite session is active.');settings()}).catch(e=>alert('Authentication error: '+(e.message||e)))}
-show('Dashboard');
-</script>
-
-<script>
-// v0.9 UX enhancements
-(function(){
-  const stack=document.createElement('div');stack.className='toast-stack';document.body.appendChild(stack);
-  window.toast=function(title,message){const d=document.createElement('div');d.className='toast';d.innerHTML='<div><b>'+esc(title)+'</b><span>'+esc(message||'')+'</span></div>';stack.appendChild(d);setTimeout(()=>d.remove(),3200)};
-  const originalShow=window.show; window.show=function(page){originalShow(page);};
-  const oldSave=window.save; window.save=function(){oldSave(); if(state.activity){state.activity=state.activity.slice(0,20)}};
-  document.getElementById('profile').onclick=()=>{
-    document.getElementById('profileMenu')?.remove();
-    const d=document.createElement('div');d.className='profile-menu';d.id='profileMenu';
-    const email=window.nietzscheFirebase?.user?.email||'Local workspace';
-    d.innerHTML=`<div class="pm-head"><b>Nietzsche OS</b><div class="subtle" style="font-size:11px;margin-top:4px">${esc(email)}</div></div><div class="pm-body"><button onclick="show('Settings');document.getElementById('profileMenu')?.remove()">⚙ Account & Settings</button><button onclick="show('Admin');document.getElementById('profileMenu')?.remove()">▣ System Admin</button>${window.nietzscheFirebase?.user?`<button onclick="window.nietzscheFirebase.logout().then(()=>toast('Signed out','Appwrite session closed.'))">↪ Sign out</button>`:''}</div>`;
-    document.body.appendChild(d);setTimeout(()=>document.addEventListener('click',function h(e){if(!d.contains(e.target)&&e.target.id!=='profile'){d.remove();document.removeEventListener('click',h)}},{once:false}),0);
-  };
-  const notify=document.getElementById('notify'); if(notify) notify.onclick=()=>toast('Notifications',state.activity?.[0]?.[0]||'No new activity');
-})();
-</script>
-
-<script>
-const ADMIN_PREFS_KEY='nietzscheAdminPrefs';
-function adminPrefs(){try{return JSON.parse(localStorage.getItem(ADMIN_PREFS_KEY))||{maintenance:false,allowSignup:true,aiEnabled:true,telemetry:false}}catch{return {maintenance:false,allowSignup:true,aiEnabled:true,telemetry:false}}}
-function saveAdminPrefs(p){localStorage.setItem(ADMIN_PREFS_KEY,JSON.stringify(p));return p}
-function adminTab(tab){window.adminTab=tab;admin();}
-function admin(){
- if(!adminUnlocked){
-  content.innerHTML=header('RESTRICTED AREA','Admin Console','Operator access is required before system controls are shown.','');
-  content.innerHTML+=`<div class="admin-lock"><div class="module"><span class="eyebrow">OPERATOR ACCESS</span><h3>Unlock Nietzsche OS</h3><p>Enter the local administrator passcode to open the control center.</p><div class="field" style="margin-top:18px"><label>ADMIN PASSCODE</label><input id="adminPass" type="password" placeholder="Enter passcode" onkeydown="if(event.key==='Enter')unlockAdmin()"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="primary" onclick="unlockAdmin()">Unlock Admin</button></div><div class="admin-empty" style="margin-top:14px">This browser-only admin gate is a prototype convenience control, not production security. Real privileged access should use Appwrite Authentication plus custom claims and server-side enforcement.</div></div></div>`;setTimeout(()=>document.getElementById('adminPass')?.focus(),30);return;
- }
- const prefs=adminPrefs(), cloud=window.nietzscheFirebase?.user, tab=window.adminTab||'overview';
- const userEmail=cloud?.email||'Local operator';
- let body='';
- if(tab==='overview') body=`
- <div class="admin-hero"><div class="admin-hero-card"><span class="eyebrow">OPERATOR CENTER</span><h3>Nietzsche OS control room</h3><p>Manage workspace data, local policies, connectivity, diagnostics, and administrative preferences from one place.</p><div class="admin-kv" style="margin-top:16px"><div><span>ACCOUNT</span><b>${esc(userEmail)}</b></div><div><span>MODE</span><b>${cloud?'FIREBASE + CLOUD':'LOCAL BROWSER'}</b></div><div><span>PROJECTS</span><b>${state.projects.length}</b></div><div><span>DATA SIZE</span><b>${Math.max(1,Math.round(JSON.stringify(state).length/1024))} KB</b></div></div></div><div class="admin-hero-card"><span class="eyebrow">HEALTH</span><div class="admin-health"><div class="healthrow"><div class="healthleft"><span class="healthdot"></span>Application</div><span class="admin-badge">ONLINE</span></div><div class="healthrow"><div class="healthleft"><span class="healthdot"></span>Firestore</div><span class="admin-badge">${window.nietzscheFirebase?.firestoreReady?'ONLINE':'OFFLINE'}</span></div><div class="healthrow"><div class="healthleft"><span class="healthdot"></span>Nietzsche AI</div><span class="admin-badge">${window.nietzscheFirebase?.aiReady?'ONLINE':'OFFLINE'}</span></div><div class="healthrow"><div class="healthleft"><span class="healthdot"></span>Local Storage</div><span class="admin-badge">ONLINE</span></div></div></div></div>
- <div class="admin-grid"><div class="metric"><small>OPEN TASKS</small><strong>${state.tasks.filter(t=>!t.done).length}</strong><div class="trend">${state.tasks.filter(t=>t.priority==='High'&&!t.done).length} high priority</div></div><div class="metric"><small>NOTES</small><strong>${state.notes.length}</strong><div class="trend">Workspace knowledge</div></div><div class="metric"><small>CONTACTS</small><strong>${state.contacts.length}</strong><div class="trend">CRM records</div></div><div class="metric"><small>EVENTS</small><strong>${state.events.length}</strong><div class="trend">Scheduled items</div></div></div>
- <div class="layout2"><div class="admin-panel"><div class="ap-head"><h3>QUICK ACTIONS</h3><span class="admin-badge">OPERATOR</span></div><div class="ap-body"><div class="admin-action"><div><b>Export workspace</b><div><span>Download a complete JSON snapshot.</span></div></div><button class="secondary" onclick="adminExport()">Export</button></div><div class="admin-action"><div><b>Import workspace</b><div><span>Restore a JSON snapshot.</span></div></div><button class="secondary" onclick="adminImport()">Import</button></div><div class="admin-action"><div><b>Rebuild demo workspace</b><div><span>Reset local data to the starter dataset.</span></div></div><button class="secondary" onclick="adminReset()">Reset</button></div></div></div><div class="admin-panel"><div class="ap-head"><h3>RECENT ACTIVITY</h3><span class="admin-badge">AUDIT FEED</span></div><div class="ap-body"><div class="admin-log">${state.activity.slice(0,14).map(a=>`<div><b>[${esc(a[1])}]</b> ${esc(a[0])}</div>`).join('')||'No activity yet.'}</div></div></div></div>`;
- if(tab==='users') body=`<div class="admin-panel"><div class="ap-head"><h3>ACCOUNTS</h3><span class="admin-badge">FIREBASE</span></div><div class="ap-body"><div class="admin-user"><div><div class="name">${esc(userEmail)}</div><div class="meta">Current authenticated browser session</div></div><span class="admin-badge">ADMIN SESSION</span></div>${cloud?'<div class="admin-empty" style="margin-top:12px">The current client can identify the signed-in account, but it cannot safely list or modify every Appwrite user. For true user administration, we will add Appwrite Admin SDK enforcement through a trusted backend in a later production layer.</div>':'<div class="admin-empty" style="margin-top:12px">No Appwrite user is signed in. Connect Appwrite and authenticate from Settings to populate account context.</div>'}</div></div>`;
- if(tab==='data') body=`<div class="layout2"><div class="admin-panel"><div class="ap-head"><h3>WORKSPACE INVENTORY</h3><span class="admin-badge">LOCAL</span></div><div class="ap-body"><table class="admin-table"><thead><tr><th>Resource</th><th>Count</th><th>State</th></tr></thead><tbody>${[['Projects',state.projects.length,'ACTIVE'],['Tasks',state.tasks.length,'ACTIVE'],['Notes',state.notes.length,'ACTIVE'],['Events',state.events.length,'ACTIVE'],['Files',state.files.length,'LOCAL'],['Contacts',state.contacts.length,'ACTIVE']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td><span class="admin-badge">${r[2]}</span></td></tr>`).join('')}</tbody></table></div></div><div class="admin-panel"><div class="ap-head"><h3>DANGEROUS ACTIONS</h3><span class="admin-badge admin-danger">CAUTION</span></div><div class="ap-body"><div class="admin-action"><div><b>Clear local workspace</b><div><span>Remove the browser snapshot and restore a clean local state.</span></div></div><button class="danger" onclick="adminClear()">Clear</button></div></div></div></div>`;
- if(tab==='system') body=`<div class="admin-panel"><div class="ap-head"><h3>SYSTEM POLICIES</h3><span class="admin-badge">LOCAL</span></div><div class="ap-body"><div class="admin-action"><div><b>Maintenance mode</b><div><span>Show the maintenance state to operators in this browser.</span></div></div><div class="toggle ${prefs.maintenance?'on':''}" onclick="toggleAdminPref('maintenance')"><i></i></div></div><div class="admin-action"><div><b>Allow signups</b><div><span>Remember whether new-account creation should be offered.</span></div></div><div class="toggle ${prefs.allowSignup?'on':''}" onclick="toggleAdminPref('allowSignup')"><i></i></div></div><div class="admin-action"><div><b>Enable Nietzsche AI</b><div><span>Controls the local UI preference for AI features.</span></div></div><div class="toggle ${prefs.aiEnabled?'on':''}" onclick="toggleAdminPref('aiEnabled')"><i></i></div></div><div class="admin-action"><div><b>Diagnostics telemetry</b><div><span>Placeholder preference for future system diagnostics.</span></div></div><div class="toggle ${prefs.telemetry?'on':''}" onclick="toggleAdminPref('telemetry')"><i></i></div></div></div></div><div class="module" style="margin-top:14px"><h3>Production security roadmap</h3><p>For a real admin system, the next backend layer should add Appwrite custom claims such as <code>admin: true</code>, enforce them in Firestore rules and privileged functions, and keep all sensitive administrative operations off the client.</p></div>`;
- content.innerHTML=header('SYSTEM','Admin Console','Operator controls, diagnostics, data management, and workspace governance.','<div style="display:flex;gap:8px"><span class="admin-badge">ADMIN UNLOCKED</span><button class="secondary" onclick="lockAdmin()">Lock</button></div>')+`<div class="admin-tabs">${[['overview','Overview'],['users','Accounts'],['data','Data'],['system','System']].map(([id,label])=>`<button class="admin-tab ${tab===id?'active':''}" onclick="adminTab('${id}')">${label}</button>`).join('')}</div>`+body;
+// Single owner for local state and the cloud write queue. One envelope per account.
+const $ = id => document.getElementById(id);
+const LOCAL_KEY = 'nietzscheOS.v22.local';
+const CONFIG_KEY = 'nietzscheFirebaseConfig'; // v2.1 browser setting
+const groups = ['projects','tasks','notes','events','files','folders','contacts','activity','transactions','rules'];
+const clone = data => JSON.parse(JSON.stringify(data));
+const uid = prefix => prefix + (globalThis.crypto?.randomUUID?.() || Date.now()+'-'+Math.random().toString(36).slice(2));
+const isoDay = (d=new Date()) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const dateOffset = days => { const d=new Date();d.setDate(d.getDate()+days);return isoDay(d) };
+const prettyDate = day => !day || day==='New' ? 'No date' : day===isoDay()?'Today':day===dateOffset(1)?'Tomorrow':day;
+function normalize(value) {
+  if (!value || !Array.isArray(value.projects) || !Array.isArray(value.tasks))
+    throw Error('Choose a workspace JSON file with projects and tasks.');
+  const next = clone(value);
+  for(const key of groups){
+    if(!(key in next)) next[key]=[];
+    if(!Array.isArray(next[key])) throw Error('Invalid list in backup — '+key);
+    const seen=new Set();
+    for(const item of next[key]){
+      if(key==='activity'){
+        if(!Array.isArray(item) || typeof item[0]!=='string' || item.some(x=>x && typeof x==='object')) throw Error('Invalid activity record.');
+        continue;
+      }
+      if(!item || typeof item!=='object' || typeof item.id!=='string' || !/^[\w.-]+$/.test(item.id) || seen.has(item.id))
+        throw Error('Missing, duplicated or invalid ID in '+key+'.');
+      seen.add(item.id);
+      const label = ['notes','tasks','events','transactions','rules'].includes(key) ? 'title' : 'name';
+      if(typeof item[label]!=='string') throw Error('Invalid entry in '+key+'.');
+      for(const [field,v] of Object.entries(item))
+        if(v!==null && typeof v==='object') throw Error('Unexpected field in '+key+' — '+field);
+      if(key==='projects') item.progress=Math.max(0, Math.min(100, Number(item.progress)||0));
+      if(key==='tasks'){
+        item.done = item.done===true || item.status==='Done';
+        item.status = item.done?'Done': item.status==='In Progress'?'In Progress':'Todo';
+        if(item.due==='Today')item.due=isoDay();
+        if(item.due==='Tomorrow')item.due=dateOffset(1);
+      }
+      if(key==='transactions' && !Number.isSafeInteger(item.cents)) throw Error('Invalid transaction amount.');
+      if((key==='events'||key==='transactions') && typeof item.date!=='string') throw Error('Missing date.');
+    }
+  }
+  return next;
 }
-function toggleAdminPref(key){const p=adminPrefs();p[key]=!p[key];saveAdminPrefs(p);toast('Admin setting updated',key+' is now '+(p[key]?'enabled':'disabled')+'.');admin()}
-</script>
-<script src="https://cdn.jsdelivr.net/npm/appwrite@23.0.0"></script>
-<script>
-// Appwrite backend adapter. Kept behind the old nietzscheFirebase name so the existing UI can migrate without a rewrite.
-const APPWRITE_KEY='nietzscheFirebaseConfig';
-window.nietzscheFirebase={connected:false,aiReady:false,firestoreReady:false,storageReady:false,isAdmin:false,config:null,user:null,client:null,account:null,tables:null,storage:null,functions:null,
-async init(config){this.config=config;localStorage.setItem(APPWRITE_KEY,JSON.stringify(config));this.client=new Appwrite.Client().setEndpoint(config.endpoint||'https://cloud.appwrite.io/v1').setProject(config.projectId);this.account=new Appwrite.Account(this.client);this.tables=new Appwrite.TablesDB(this.client);this.storage=new Appwrite.Storage(this.client);this.functions=new Appwrite.Functions(this.client);this.connected=true;this.firestoreReady=true;this.storageReady=!!config.bucketId;this.aiReady=!!config.aiFunctionId;try{this.user=await this.account.get()}catch{this.user=null}if(this.user)await this.loadCloud();this.refreshIdentity()},
-async loadCloud(){if(!this.user)return;try{const row=await this.tables.getRow({databaseId:this.config.databaseId,tableId:this.config.tableId,rowId:this.user.$id});if(row?.state){state=JSON.parse(row.state);state.projects=state.projects||[];state.tasks=(state.tasks||[]).map(t=>({...t,status:t.status||(t.done?'Done':'Todo')}));state.notes=state.notes||[];state.events=state.events||[];state.files=state.files||[];state.folders=state.folders||[];state.contacts=state.contacts||[];state.activity=state.activity||[];localStorage.setItem('nietzscheOS',JSON.stringify(state));show(currentPage)}}catch(e){console.warn('Appwrite cloud load failed',e)}},
-async saveCloud(){if(!this.user||!this.tables||!this.config?.databaseId||!this.config?.tableId)return;const data={ownerId:this.user.$id,state:JSON.stringify(state),updatedAt:new Date().toISOString()};const permissions=[Appwrite.Permission.read(Appwrite.Role.user(this.user.$id)),Appwrite.Permission.update(Appwrite.Role.user(this.user.$id)),Appwrite.Permission.delete(Appwrite.Role.user(this.user.$id))];try{await this.tables.updateRow({databaseId:this.config.databaseId,tableId:this.config.tableId,rowId:this.user.$id,data})}catch{try{await this.tables.createRow({databaseId:this.config.databaseId,tableId:this.config.tableId,rowId:this.user.$id,data,permissions})}catch(e){console.warn('Appwrite cloud save failed',e)}}},
-authFlow(mode,email,password){if(mode==='SIGNUP')return this.account.create({userId:Appwrite.ID.unique(),email,password,name:email.split('@')[0]}).then(()=>this.account.createEmailPasswordSession({email,password}));return this.account.createEmailPasswordSession({email,password})},
-async logout(){if(this.account)await this.account.deleteSession({sessionId:'current'});this.user=null;this.isAdmin=false;this.refreshIdentity()},
-async generate(prompt,context){if(!this.functions||!this.config?.aiFunctionId)throw new Error('Configure an Appwrite AI Function ID in Settings.');const exec=await this.functions.createExecution({functionId:this.config.aiFunctionId,body:JSON.stringify({prompt,context}),async:false});if(exec.statusCode>=400)throw new Error(exec.responseBody||'AI function failed');try{const j=JSON.parse(exec.responseBody);if(j.error)throw new Error(j.error);return j.text||j.completion||exec.responseBody}catch{return exec.responseBody}},
-disconnect(){localStorage.removeItem(APPWRITE_KEY);this.connected=false;this.aiReady=false;this.firestoreReady=false;this.storageReady=false;this.config=null;this.user=null;this.isAdmin=false;this.refreshIdentity()},
-refreshIdentity(){const labels=this.user?.labels||[];this.isAdmin=labels.includes('admin')||labels.includes('administrator');const m=document.getElementById('modeChip');if(m)m.textContent=this.user?'APPWRITE CLOUD':(this.connected?'APPWRITE CONNECTED':'LOCAL DEMO');const sys=document.getElementById('systemStatus');if(sys)sys.textContent=this.user?'Appwrite cloud · signed in':(this.connected?'Appwrite connected':'Local mode · systems ready');const p=document.getElementById('profileLabel');if(p)p.textContent=this.user?.name||this.user?.email?.split('@')[0]||'James';updateAIStatus?.()}};
-// Appwrite-backed admin console using the authenticated user's server-assigned label.
-window.admin=function(){const user=window.nietzscheFirebase?.user;const isAdmin=window.nietzscheFirebase?.isAdmin;if(!isAdmin){content.innerHTML=header('SYSTEM','Admin Console','Administration is protected by Appwrite labels.','')+`<div class="module"><span class="eyebrow">SECURED</span><h3>Administrator access required</h3><p>Sign in with an Appwrite account that has the <b>admin</b> label. Labels must be assigned from trusted administration.</p><button class="primary" onclick="openAuth()">Sign in</button></div>`;return}content.innerHTML=header('SYSTEM','Admin Console','Appwrite-backed operator center.','<button class="secondary" onclick="show(\'Admin\')">Refresh</button>')+`<div class="grid4"><div class="metric"><small>ACCOUNT</small><strong style="font-size:15px">${esc(user.email||user.$id)}</strong><div class="trend">Authenticated</div></div><div class="metric"><small>ROLE</small><strong>ADMIN</strong></div><div class="metric"><small>PROJECTS</small><strong>${state.projects.length}</strong></div><div class="metric"><small>OPEN TASKS</small><strong>${state.tasks.filter(t=>!t.done).length}</strong></div></div><div class="layout2" style="margin-top:14px"><div class="admin-panel"><div class="ap-head"><h3>SYSTEM HEALTH</h3><span class="admin-badge">LIVE</span></div><div class="ap-body"><div class="healthrow"><div class="healthleft"><span class="healthdot"></span>Appwrite</div><span class="admin-badge">ONLINE</span></div><div class="healthrow"><div class="healthleft"><span class="healthdot"></span>TablesDB</div><span class="admin-badge">${window.nietzscheFirebase.tablesReady?'ONLINE':'OFFLINE'}</span></div><div class="healthrow"><div class="healthleft"><span class="healthdot"></span>Storage</div><span class="admin-badge">${window.nietzscheFirebase.storageReady?'CONFIGURED':'NOT CONFIGURED'}</span></div><div class="healthrow"><div class="healthleft"><span class="healthdot"></span>Nietzsche AI</div><span class="admin-badge">${window.nietzscheFirebase.aiReady?'CONFIGURED':'NOT CONFIGURED'}</span></div></div></div><div class="admin-panel"><div class="ap-head"><h3>DATA TOOLS</h3></div><div class="ap-body"><button class="secondary" onclick="adminExport()">Export workspace</button> <button class="secondary" onclick="adminImport()">Import workspace</button><p style="color:var(--muted);font-size:11px;margin-top:12px">Full account administration will use Appwrite server-side Functions in the next backend layer.</p></div></div></div>`}
-(async()=>{const saved=localStorage.getItem(APPWRITE_KEY);if(saved)try{await window.nietzscheFirebase.init(JSON.parse(saved))}catch(e){console.warn('Saved Appwrite config failed',e)}hydrateFirebaseSettings();updateAIStatus();})();
-const originalSave=window.save;window.save=function(){originalSave();if(window.nietzscheFirebase?.user)window.nietzscheFirebase.saveCloud()};
-</script>
+function blank(){return Object.fromEntries(groups.map(key=>[key,[]]))}
+function sample(){
+  const s=normalize(defaultState);
+  s.events.forEach((event,i)=>event.date=dateOffset(i*2));
+  s.tasks[2].due=dateOffset(3);s.tasks[3].due=dateOffset(-1);
+  return s;
+}
+function esc(x){return String(x??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+let currentPage='Dashboard',searchOpen=false,activeProject='',state=blank(),session;
+let busy=false,connectionIssue='',savedConfig=null;
+function notify(title,message=''){
+  const el=document.createElement('div');
+  el.className='toast';el.innerHTML=`<div><b>${esc(title)}</b><span>${esc(message)}</span></div>`;
+  $('toasts').appendChild(el);setTimeout(()=>el.remove(),4000);
+}
+const toast=notify;
+function resetView(){
+  activeProject='';window.activeNoteId=null;window.noteProject='';window.calendarProject='';window.currentFolder='';
+  closeSearch();closeProjectModal();$('profileMenu')?.remove();
+  if($('editDialog')?.open)$('editDialog').close();
+  $('editDialog').innerHTML='';
+}
+function accountKey(config, user){
+  return 'nietzscheOS.v22.user.'+JSON.stringify([config.endpoint,config.projectId,config.databaseId,config.tableId,user.$id]);
+}
+function readSession(key, remote=null){
+  const s={key,remote,raw:null,base:null,attempt:null,dirty:false,unsaved:false,changedAt:null,
+    problem:'',block:'',timer:0,running:null,conflict:null,failures:0,changed:0};
+  try{
+    s.raw=localStorage.getItem(key);
+    if(s.raw!==null){
+      const envelope=JSON.parse(s.raw);
+      if(envelope.schema!==1 || typeof envelope.pending!=='boolean' || envelope.key!==key)
+        throw Error('Unrecognized browser snapshot.');
+      s.value=normalize(envelope.state);s.base=envelope.base;s.attempt=envelope.attempt;
+      s.dirty=!!remote && envelope.pending;s.changedAt=envelope.changedAt;
+    }else if(!remote){
+      const old=localStorage.getItem('nietzscheOS');
+      if(old!==null){
+        // v2.1 used one key for all accounts. Never upload this copy on sign-in.
+        if(localStorage.getItem(CONFIG_KEY) || localStorage.getItem('nietzscheOS.v22.hadCloud'))s.legacy=true;
+        else {s.value=normalize(JSON.parse(old));s.migrating=true}
+      }
+    }
+    if(!remote && localStorage.getItem('nietzscheOS')!==null)s.legacy=true;
+  }catch(err){
+    s.block='Browser data could not be read. Export the stored data in Settings before restoring. '+err.message;
+    s.unreadable=true;
+    s.unsaved=true;
+  }
+  return s;
+}
+function activate(s){
+  if(session)clearTimeout(session.timer);
+  session=s;state=s.value || (s.remote||s.block?blank():sample());
+  resetView();
+  if(s.migrating || s.needsCache){s.changedAt??=new Date().toISOString();persist(s)}
+  show(currentPage==='Settings'?'Settings':'Dashboard');
+  if(s.remote && s.dirty && !s.conflict && !s.problem)queueSave(s);
+}
+function persist(s){
+  if(s!==session || s.block)return false;
+  try{
+    if(localStorage.getItem(s.key)!==s.raw){
+      s.block='A different tab saved this workspace. Export your edits and reload to compare.';
+      s.unsaved=true;return false;
+    }
+    const raw=JSON.stringify({schema:1,key:s.key,changedAt:s.changedAt,base:s.base,attempt:s.attempt,pending:s.dirty,state});
+    localStorage.setItem(s.key,raw);s.raw=raw;s.unsaved=false;
+    return true;
+  }catch{
+    s.unsaved=true;
+    return false;
+  }finally{renderStatus()}
+}
+function save(){
+  const s=session;
+  s.changed++;s.changedAt=new Date().toISOString();s.value=state;
+  s.dirty=!!s.remote;
+  if(s.block)s.unsaved=true;
+  if(!persist(s)){renderStatus();return false}
+  if(s.dirty && !s.conflict)queueSave(s);
+  return true;
+}
+function statusOf(s=session){
+  if(!s)return 'Opening workspace';
+  if(s.block)return s.unsaved?'Not saved':'Reload needed';
+  if(s.unsaved)return 'Browser save failed';
+  if(s.conflict)return 'Sync conflict';
+  if(s.problem)return 'Sync paused';
+  if(s.running)return 'Syncing…';
+  if(!s.remote && connectionIssue)return 'Local only';
+  if(s.dirty)return 'Saved here · pending';
+  if(!s.remote)return s.raw!==null?'Saved in browser':'Local workspace';
+  return s.base?'Cloud synced':'New cloud workspace';
+}
+function renderStatus(){
+  if(!session)return;
+  const s=session,who=s.remote?.user, label=statusOf(s);
+  let issue=s.block || (s.unsaved?'Browser storage is unavailable or full. Export your work before closing.':'') ||
+    (s.conflict?'Another device changed this workspace. Both copies are available in Settings.':'') ||
+    s.problem || connectionIssue;
+  for(const id of ['modeChip','systemStatus','noteSave','saveStatus','firestoreStatus']){
+    const el=$(id);if(el)el.textContent=label;
+  }
+  $('modeChip').dataset.state=issue?'warn':s.dirty?'pending':'ok';
+  $('profileLabel').textContent=who?.name||who?.email?.split('@')[0]||'James';
+  $('notice').hidden=!issue;
+  $('noticeText').textContent=issue;
+  if($('lastSaved'))$('lastSaved').textContent=s.changedAt?new Date(s.changedAt).toLocaleString():'No edits yet';
+  if($('conflictPanel'))$('conflictPanel').hidden=!s.conflict;
+  if($('retry'))$('retry').hidden=!(s.dirty||s.unsaved||s.problem||connectionIssue);
+  if($('retry'))$('retry').disabled=!!s.block||!!s.conflict||busy||!!s.running;
+}
+function timed(promise,ms=18000){
+  let timer;
+  const limit=new Promise((_,reject)=>{
+    timer=setTimeout(()=>reject(Error('Request timed out. Check the connection and retry.')),ms);
+  });
+  return Promise.race([promise,limit]).finally(()=>clearTimeout(timer));
+}
+function rowOptions(r){
+  return {databaseId:r.config.databaseId,tableId:r.config.tableId,rowId:r.user.$id};
+}
+async function readRow(r){
+  let row;
+  try{row=await timed(r.tables.getRow(rowOptions(r)))}
+  catch(err){if(err.code===404 && err.type==='row_not_found')return null;throw err}
+  if(!row || row.ownerId!==r.user.$id || row.$id!==r.user.$id)throw Error('Unexpected workspace owner.');
+  const version=row.$updatedAt || row.updatedAt;
+  if(!version || !row.state)throw Error('Incomplete cloud row. Check its owner, state and timestamp.');
+  return {version,stamp:row.updatedAt,raw:row.state,value:normalize(JSON.parse(row.state))};
+}
+function hasOurWrite(s,row){
+  return !!row && !!s.attempt && row.stamp===s.attempt && row.raw===JSON.stringify(s.value);
+}
+function reconcile(s,row){
+  if(!s.dirty || hasOurWrite(s,row)){
+    if(row){
+      s.value=row.value;s.base=row.version;s.dirty=false;s.attempt=null;s.needsCache=true;
+      s.changedAt=row.stamp || row.version;
+    }else if(s.base){
+      s.conflict={row:null}; // A previously loaded row disappeared.
+    }
+  }else if((row?.version??null)!==s.base){
+    s.conflict={row};
+  }
+}
+function queueSave(s,delay=550){
+  clearTimeout(s.timer);
+  if(s===session && s.remote && !s.running && !s.conflict && !s.block && !s.unsaved)
+    s.timer=setTimeout(()=>flush(s),delay);
+}
+async function writeOne(s){
+  const r=s.remote;
+  const found=await readRow(r);
+  if(s!==session || s.block || s.unsaved)return;
+  if(hasOurWrite(s,found)){
+    s.base=found.version;s.dirty=false;s.attempt=null;s.problem='';persist(s);return;
+  }
+  // A conflict stops automatic writes, including after a reload or interrupted request.
+  if((found?.version??null)!==s.base){s.conflict={row:found};return}
+  const revision=s.changed;
+  const stamp=new Date().toISOString();
+  const data={ownerId:r.user.$id,state:JSON.stringify(state),updatedAt:stamp};
+  s.attempt=stamp;
+  if(!persist(s))return;
+  const args={...rowOptions(r),data};
+  let row;
+  // A slow write may already be accepted. Keep this write in flight rather
+  // than launching a second update with unknown ordering.
+  const slow=setTimeout(()=>{
+    if(s!==session)return;
+    s.problem='Appwrite has not confirmed the save yet. A browser draft is pending. Export it before reloading.';
+    renderStatus();
+  },18000);
+  try{
+    if(found)row=await r.tables.updateRow(args);
+    else{
+      const owner=Appwrite.Role.user(r.user.$id);
+      const permissions=['read','update','delete'].map(action=>Appwrite.Permission[action](owner));
+      row=await r.tables.createRow({...args,permissions});
+    }
+  }finally{clearTimeout(slow)}
+  if(s!==session)return;
+  if(row?.ownerId!==r.user.$id || row.$id!==r.user.$id || row.state!==data.state || !(row.$updatedAt||row.updatedAt))
+    throw Error('Appwrite did not confirm the saved content.');
+  s.base=row.$updatedAt||row.updatedAt;s.attempt=null;s.failures=0;s.problem='';
+  s.dirty=revision!==s.changed;
+  persist(s);
+}
+function flush(s=session){
+  clearTimeout(s.timer);
+  if(s.running)return s.running;
+  if(s!==session || !s.remote || !s.dirty || s.conflict || s.block || s.unsaved)return Promise.resolve();
+  s.problem='';
+  s.running=writeOne(s).catch(err=>{
+    s.problem='Cloud save failed. The browser copy is pending. '+err.message;
+    s.failures++;
+    s.retryable=!err.code || err.code>=500 || [408,409,429].includes(err.code);
+  }).finally(()=>{
+    s.running=null;
+    if(s!==session)return;
+    renderStatus();
+    if(s.dirty && !s.problem)queueSave(s,100);
+    else if(s.problem && s.retryable && s.failures<=4)queueSave(s,2000*2**(s.failures-1));
+  });
+  renderStatus();
+  return s.running;
+}
+async function retry(){
+  const s=session;
+  if(s.block)return;
+  if(s.unsaved && !persist(s))return;
+  if(s.remote){
+    s.failures=0;
+    if(s.dirty)await flush(s);
+    else if(s.problem)await exclusive(()=>openAccount(s.remote,s.remote.user));
+  }
+  else if(connectionIssue && savedConfig)await connect(savedConfig);
+}
+window.addEventListener('online',()=>{if(session?.dirty)flush()});
+window.addEventListener('beforeunload',e=>{
+  if(session?.unsaved){e.preventDefault();e.returnValue=''}
+});
+window.addEventListener('pagehide',()=>{if(session?.dirty)flush()});
+window.addEventListener('storage',e=>{
+  if(session && (e.key===session.key || e.key===null) && e.newValue!==session.raw){
+    session.block='The browser copy changed in another tab. Export any edits here, then reload.';
+    clearTimeout(session.timer);renderStatus();
+  }
+});
 
+// Appwrite is optional. A failed SDK download must not prevent local editing.
+let cloud=null;
+async function loadSDK(){
+  if(window.Appwrite?.TablesDB)return;
+  await new Promise((resolve,reject)=>{
+    const tag=document.createElement('script');
+    const failed=()=>reject(Error('Appwrite SDK unavailable. Check the network and retry.'));
+    const timer=setTimeout(failed,12000);
+    tag.src='https://cdn.jsdelivr.net/npm/appwrite@23.0.0';
+    tag.onload=()=>{clearTimeout(timer);window.Appwrite?.TablesDB?resolve():failed()};
+    tag.onerror=()=>{clearTimeout(timer);failed()};
+    document.head.appendChild(tag);
+  });
+}
+function validateConfig(input){
+  const config={};
+  for(const field of ['endpoint','projectId','databaseId','tableId','bucketId','aiFunctionId'])
+    config[field]=String(input[field]||'').trim();
+  const url=new URL(config.endpoint||'https://cloud.appwrite.io/v1');
+  if((url.protocol!=='https:' && !(url.protocol==='http:' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname))) || url.username || url.password || url.search || url.hash)
+    throw Error('Use an HTTPS Appwrite endpoint or a local development server.');
+  config.endpoint=url.href.replace(/\/+$/,'');
+  if(!config.projectId || !config.databaseId || !config.tableId)throw Error('Enter the project, database and workspace table IDs.');
+  return config;
+}
+async function exclusive(action){
+  if(busy)return;
+  busy=true;$('busy').hidden=false;$('shell').inert=true;
+  try{await action()}
+  catch(err){notify('Could not complete action',err.message);return false}
+  finally{busy=false;$('busy').hidden=true;$('shell').inert=false;renderStatus()}
+  return true;
+}
+async function openAccount(r,user){
+  const remote={...r,user};
+  const s=readSession(accountKey(r.config,user),remote);
+  if(s.block)throw Error('The saved draft could not be read. The cloud copy was left alone.');
+  try{
+    const row=await readRow(remote);
+    reconcile(s,row);
+  }catch(err){
+    if(!s.value)throw err;
+    s.problem='Using your cached copy. Cloud check failed. '+err.message;
+  }
+  cloud=remote;
+  connectionIssue='';
+  activate(s);
+}
+async function connect(config){
+  if(session.remote || session.unsaved)return notify('Save or export your work before switching accounts.');
+  await exclusive(async()=>{
+    try{
+      config=validateConfig(config);
+      await loadSDK();
+      const client=new Appwrite.Client().setEndpoint(config.endpoint).setProject(config.projectId);
+      const r={config,account:new Appwrite.Account(client),tables:new Appwrite.TablesDB(client),
+        functions:new Appwrite.Functions(client),user:null};
+      let user;
+      try{user=await timed(r.account.get())}catch(err){if(err.code!==401)throw err}
+      localStorage.setItem(CONFIG_KEY,JSON.stringify(config));
+      localStorage.setItem('nietzscheOS.v22.hadCloud','1');
+      savedConfig=config;connectionIssue='';cloud=r;
+      if(user)await openAccount(r,user);
+      else show(currentPage);
+    }catch(err){
+      connectionIssue='Appwrite could not open your workspace. You are in local mode. '+err.message;
+      if(currentPage==='Settings')settings();
+    }
+  });
+}
+function connectAppwrite(){
+  return connect(Object.fromEntries(['endpoint','projectId','databaseId','tableId','bucketId','aiFunctionId'].map(k=>[k,$('aw_'+k).value])));
+}
+async function authFlow(mode,email,password){
+  if(!cloud || session.remote)throw Error('Configure Appwrite and sign out of any other session first.');
+  if(session.unsaved)throw Error('Save your local changes before switching.');
+  const r=cloud;
+  if(mode==='SIGNUP')await timed(r.account.create({userId:Appwrite.ID.unique(),email,password,name:email.split('@')[0]}));
+  await timed(r.account.createEmailPasswordSession({email,password}));
+  try{await openAccount(r,await timed(r.account.get()))}
+  catch(err){connectionIssue='Signed in, but the workspace could not load. Retry in Settings. '+err.message;throw err}
+}
+function openAuth(){
+  if(!cloud || connectionIssue || session.remote){show('Settings');return}
+  form('Appwrite account',`
+    <div class="field"><label for="authMode">Action</label><select id="authMode"><option value="LOGIN">Sign in</option><option value="SIGNUP">Create account</option></select></div>
+    <div class="field"><label for="email">Email</label><input type="email" required autocomplete="username" id="email"></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"></div>
+    <div class="subtle">Your local workspace stays separate. A new account starts with an empty workspace.</div>`,
+    'Continue',()=>{
+      const args=[$('authMode').value,$('email').value.trim(),$('password').value];
+      exclusive(()=>authFlow(...args));
+    });
+}
+async function signOut(disconnect=false){
+  if(session.unsaved)return notify('Save failed','Export your changes and retry the save before switching.');
+  await exclusive(async()=>{
+    const s=session;
+    if(s.remote){
+      if(s.dirty)await timed(flush(s));
+      if(s.unsaved)throw Error('Local save failed. Export the workspace first.');
+      if((s.dirty || s.conflict) && !confirm('Sync is pending. Sign out and keep this account’s browser draft for the next sign-in?'))return;
+    }
+    if(cloud?.user || (cloud && connectionIssue)){
+      try{await timed(cloud.account.deleteSession({sessionId:'current'}))}catch(err){if(err.code!==401)throw err}
+    }
+    cloud=disconnect?null:cloud&&{...cloud,user:null};
+    connectionIssue='';
+    if(disconnect){savedConfig=null;localStorage.setItem(CONFIG_KEY,'')}
+    if(s.remote)activate(readSession(LOCAL_KEY));else show('Settings');
+  });
+}
+function settings(){
+  const c=cloud?.config || savedConfig || {};
+  const fields=[['endpoint','Endpoint','https://cloud.appwrite.io/v1'],['projectId','Project ID',''],['databaseId','Database ID','nietzsche'],['tableId','Workspace table ID','workspace'],['bucketId','Storage bucket ID (optional)','files'],['aiFunctionId','AI function ID (optional)','nietzsche-ai']];
+  content.innerHTML=header('SYSTEM','Settings','Workspace storage, backups and Appwrite access.')+`
+    <div class="layout2 settings">
+    <div class="card"><div class="cardhead"><h3>WORKSPACE</h3><span id="saveStatus" class="chip"></span></div>
+    <div class="body">
+      <h3>${esc(cloud?.user?.email||'Local workspace')}</h3>
+      <p>${session.remote?'Edits are stored in this browser and queued for Appwrite. Sign out to return to local work.':'Work stays in this browser. Export a backup before switching browsers or moving this file.'}</p>
+      <p>Last change · <span id="lastSaved"></span></p>
+      <div class="actions"><button class="primary" onclick="exportWorkspace()">Export JSON</button>
+      <button class="secondary" onclick="importWorkspace()">Import JSON</button><button class="secondary" id="retry" onclick="retry()">Retry</button></div>
+      <div id="conflictPanel" class="module spaced" hidden><h3>Choose a workspace</h3>
+      <p>The browser and cloud copies differ. Export both before choosing. Your choice creates a backup in this browser.</p>
+      <div class="actions"><button class="secondary" onclick="exportRemote()">Export cloud</button>
+      <button class="secondary" onclick="resolveConflict('cloud')">Use cloud</button><button class="secondary" onclick="resolveConflict('mine')">Keep browser copy</button></div></div>
+      <div class="spaced actions"><button class="iconbtn" onclick="restoreBackup()">Restore previous snapshot</button>
+      ${session.legacy?'<button class="iconbtn" onclick="downloadLegacy()">Export v2.1 browser copy</button>':''}
+      ${session.block?'<button class="iconbtn" onclick="downloadRaw()">Export stored data</button>':''}</div>
+      <p>Import and restore replace the open workspace after confirmation. A snapshot of the previous version stays here.</p>
+    </div></div>
+    <div class="card"><div class="cardhead"><h3>APPWRITE</h3><span class="chip">${cloud?.user?'Signed in':cloud?'Configured':'Local'}</span></div>
+      <div class="body">
+        <div class="actions">${cloud?.user?'<button class="secondary" onclick="signOut()">Sign out</button>':cloud&&!connectionIssue?'<button class="primary" onclick="openAuth()">Sign in / Sign up</button>':''}
+        ${cloud||savedConfig?'<button class="secondary" onclick="signOut(true)">Disconnect</button>':''}</div>
+        <p>${cloud?.user?'Sign out before editing the connection.':'Connect your own Appwrite project to sync this account across devices.'}</p>
+        <form id="configForm" class="fields" onsubmit="event.preventDefault();connectAppwrite()">
+        ${fields.map(([id,label,placeholder])=>`<div class="field"><label for="aw_${id}">${label}</label><input id="aw_${id}" value="${esc(c[id])}" placeholder="${placeholder}" ${cloud?.user?'disabled':''}></div>`).join('')}
+        ${cloud?.user?'':'<button class="primary">Connect Appwrite</button>'}</form>
+      </div></div></div>`;
+  renderStatus();
+}
+function admin(){
+  const user=cloud?.user;
+  const admin=user?.labels?.some(label=>['admin','administrator'].includes(label));
+  content.innerHTML=header('SYSTEM','Admin Console','Appwrite workspace diagnostics.')+(admin?`
+    <div class="module"><h3>${esc(user.email)}</h3><p>Administrator · ${esc(statusOf())}</p>
+    <p>Projects · ${state.projects.length} &nbsp; Open tasks · ${state.tasks.filter(t=>!t.done).length}</p>
+    <p>AI function · ${cloud.config.aiFunctionId?'Configured':'Not configured'}</p>
+    <button class="secondary" onclick="show('Settings')">Backups and sync</button></div>`:`
+    <div class="module"><h3>Administrator access required</h3><p>Use an account with the Appwrite admin label.</p>
+    <button class="primary" onclick="openAuth()">${user?'Account settings':'Sign in'}</button></div>`);
+}
+function download(name,raw,type='application/json'){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([raw],{type}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function exportWorkspace(){download('nietzsche-'+isoDay()+'.json',JSON.stringify(state,null,2))}
+function exportRemote(){
+  const row=session.conflict?.row;
+  if(row)download('nietzsche-cloud-'+isoDay()+'.json',row.raw);
+  else notify('Cloud row unavailable','No cloud snapshot to export.');
+}
+function downloadLegacy(){
+  if(confirm('The v2.1 browser copy may belong to a previously signed-in account. Export only your own data.'))
+    download('nietzsche-v21.json',localStorage.getItem('nietzscheOS'));
+}
+function downloadRaw(){
+  try{download('nietzsche-recovery.json',localStorage.getItem(session.key)??localStorage.getItem('nietzscheOS')??'')}
+  catch{notify('Browser storage is unavailable')}
+}
+function backupKey(s){return s.key+'.previous'}
+function snapshot(s,value){
+  if(s.block || s.unsaved || s.running || localStorage.getItem(s.key)!==s.raw)
+    throw Error('Save or reload this workspace before replacing it.');
+  localStorage.setItem(backupKey(s),JSON.stringify(value));
+}
+function replaceWorkspace(next){
+  const s=session;
+  if(s.conflict)throw Error('Resolve the cloud conflict first.');
+  next=normalize(next);
+  if(s.unreadable && !s.remote){
+    if(!confirm('Restore this backup in place of unreadable local data? The original will be kept in a recovery key.'))return;
+    if(localStorage.getItem(s.key)!==s.raw)throw Error('Stored data changed. Reload first.');
+    if(s.raw!==null)localStorage.setItem(s.key+'.recovery.'+Date.now(),s.raw);
+    const old=state,previous={...s};
+    state=next;s.block='';s.unreadable=false;
+    if(!save()){state=old;Object.assign(s,previous);renderStatus();throw Error('Could not store the backup.')}
+    resetView();show('Settings');notify('Local backup restored');return;
+  }
+  if(!confirm('Replace the open workspace with '+next.projects.length+' projects and '+next.tasks.length+' tasks? A backup will be kept in this browser.'))return;
+  snapshot(s,state);
+  const old=state,previous={...s};
+  state=next;
+  if(!save()){
+    state=old;Object.assign(s,previous);renderStatus();
+    throw Error('Import stopped. Could not save a new browser copy.');
+  }
+  resetView();show('Settings');notify('Workspace restored',statusOf());
+}
+function importWorkspace(){
+  const s=session;
+  const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
+  input.onchange=async()=>{
+    try{
+      const file=input.files?.[0];if(!file)return;
+      const incoming=JSON.parse(await file.text());
+      if(s!==session || busy)throw Error('Workspace changed. Select the file again.');
+      replaceWorkspace(incoming);
+    }catch(err){notify('Import stopped',err.message)}
+  };
+  input.click();
+}
+function restoreBackup(){
+  try{
+    const data=localStorage.getItem(backupKey(session));
+    if(!data)throw Error('No earlier import or conflict snapshot in this browser.');
+    replaceWorkspace(JSON.parse(data));
+  }catch(err){notify('Restore stopped',err.message)}
+}
+async function resolveConflict(choice){
+  const s=session;
+  if(!s.conflict || s.running)return;
+  await exclusive(async()=>{
+    const row=await readRow(s.remote);
+    if((row?.version??null)!==(s.conflict.row?.version??null)){
+      s.conflict={row};throw Error('Cloud changed again. Review the latest version.');
+    }
+    const useCloud=choice==='cloud';
+    if(useCloud && !row)throw Error('The cloud row is missing. Export your work or keep the browser copy.');
+    if(!confirm(useCloud?'Use the cloud version and back up the browser copy?':'Save this browser version to Appwrite and back up the remote copy locally?'))return;
+    snapshot(s,useCloud?state:(row?.value||state));
+    const previous={...s},old=state;
+    s.base=row?.version??null;s.conflict=null;s.attempt=null;s.problem='';
+    if(useCloud){
+      state=s.value=row.value;s.dirty=false;s.changedAt=row.stamp||row.version;
+    }else s.dirty=true;
+    if(!persist(s)){state=old;Object.assign(s,previous);throw Error('Insufficient storage to switch safely.')}
+    resetView();show('Settings');
+    if(s.dirty)await flush(s);
+  });
+}
+
+function header(e,t,s,a=''){return `<div class="heading"><div><span class="eyebrow">${e}</span><h2>${t}</h2><p>${s}</p></div>${a}</div>`}
+function form(title,fields,action,submit){
+  const dialog=$('editDialog');
+  dialog.innerHTML=`<form class="modalbox" id="editorForm"><div class="modalhead"><h3 id="dialogTitle">${esc(title)}</h3>
+    <button class="iconbtn" type="button" aria-label="Close" onclick="$('editDialog').close()">✕</button></div>
+    <div class="modalbody">${fields}<span id="formError" role="alert"></span></div>
+    <div class="modalactions"><button type="button" class="secondary" onclick="$('editDialog').close()">Cancel</button>
+    <button class="primary" type="submit">${esc(action)}</button></div></form>`;
+  $('editorForm').onsubmit=e=>{
+    e.preventDefault();
+    try{if(submit()!==false)dialog.close()}catch(err){$('formError').textContent=err.message}
+  };
+  dialog.onclose=()=>{if(!dialog.open)dialog.innerHTML=''};
+  dialog.showModal();
+  dialog.querySelector('input,textarea,select')?.focus();
+}
+function field(label,id,value='',type='text',opts=''){
+  return `<div class="field"><label for="${id}">${label}</label><input type="${type}" id="${id}" value="${esc(value)}" ${opts}></div>`;
+}
+function options(values,selected){
+  return values.map(v=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(v||'No project')}</option>`).join('');
+}
+function selectField(label,id,values,selected){
+  return `<div class="field"><label for="${id}">${label}</label><select id="${id}">${options(values,selected)}</select></div>`;
+}
+function chooseProject(selected=''){
+  return selectField('Project','linkProject',[...new Set(['',...state.projects.map(p=>p.name),selected||''])],selected);
+}
+function value(id){return $(id).value.trim()}
+function required(id){const v=value(id);if(!v)throw Error('Enter a name or title.');return v}
+function logChange(text){state.activity.unshift([text,new Date().toLocaleString()]);save()}
+function viewProject(id){return state.projects.find(p=>p.id===id)}
+function markPage(page){
+  currentPage=page;
+  document.querySelectorAll('#sidebar [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+  crumb.textContent=page;$('sidebar').classList.remove('open');
+}
+function show(page){
+  if(busy && !session)return;
+  activeProject='';markPage(page);
+  const render={Dashboard:dashboard,Projects:projects,Tasks:tasks,Calendar:calendar,Files:filesPage,Notes:notesPage,CRM:crm,Finance:finance,Analytics:analytics,AI:ai,Automations:automations,Settings:settings,Admin:admin};
+  (render[page]||dashboard)();renderStatus();
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('#sidebar [data-page]');
+  if(button)show(button.dataset.page);
+  if(!e.target.closest('#profile,#profileMenu'))$('profileMenu')?.remove();
+});
+$('menu').onclick=()=>$('sidebar').classList.toggle('open');
+$('modeChip').onclick=()=>show('Settings');
+$('profile').onclick=()=>{
+  if($('profileMenu')){$('profileMenu').remove();return}
+  const el=document.createElement('div');el.className='profile-menu';el.id='profileMenu';
+  el.innerHTML=`<div class="pm-head">${esc(cloud?.user?.email||'Local workspace')}</div><div class="pm-body">
+    <button onclick="show('Settings')">Settings & backups</button>
+    <button onclick="show('Admin')">Admin console</button>
+    ${cloud?.user?'<button onclick="signOut()">Sign out</button>':''}</div>`;
+  el.onclick=()=>el.remove();document.body.appendChild(el);
+};
+function dashboard(){
+  const now=new Date(),hour=now.getHours(),name=cloud?.user?.name||cloud?.user?.email?.split('@')[0]||'James';
+  const open=state.tasks.filter(t=>!t.done),today=isoDay(),due=open.filter(t=>t.due===today);
+  const events=state.events.filter(e=>e.date>=today).sort(byDate);
+  const active=state.projects.filter(p=>p.status==='Active');
+  const urgent=open.filter(t=>isOverdue(t));
+  const focus=[...urgent,...due,...open.filter(t=>!isOverdue(t)&&t.due!==today)].slice(0,5);
+  const metric=(label,count,info,page)=>`<button class="metric" onclick="show('${page}')"><small>${label}</small><strong>${count}</strong><div class="trend">${info}</div></button>`;
+  const panel=(title,action,html,empty)=>`<div class="card"><div class="cardhead"><h3>${title}</h3>${action}</div><div class="body">${html||`<p class="subtle">${empty}</p>`}</div></div>`;
+  content.innerHTML=header(now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}).toUpperCase(),
+    'Good '+(hour<12?'morning':hour<18?'afternoon':'evening')+', '+esc(name)+'.',
+    session.remote?'Your Appwrite workspace.':session.raw!==null?'Your local workspace.':'A local workspace with sample projects.',
+    `<div class="actions"><button class="iconbtn" onclick="openSearch()">Search</button><button class="primary" onclick="newProject()">+ New Project</button></div>`)
+    +reminderSummary()+`<div class="grid4">
+      ${metric('ACTIVE PROJECTS',active.length,state.projects.length+' total','Projects')}
+      ${metric('OPEN TASKS',open.length,urgent.length+' overdue','Tasks')}
+      ${metric('DUE TODAY',due.length,'Open task board','Tasks')}
+      ${metric('EVENTS TODAY',events.filter(e=>e.date===today).length,'Open calendar','Calendar')}
+    </div><div class="layout2">
+      ${panel('TASKS',`<button class="iconbtn" onclick="newTask()">+ Task</button>`,focus.map(t=>`<div class="task">
+        <button class="check" aria-label="Complete ${esc(t.title)}" onclick="toggleTask('${t.id}')"></button>
+        <button class="rowlink" onclick="editTask('${t.id}')"><b>${esc(t.title)}</b><span>${esc(t.project||'No project')} · ${esc(t.priority)}</span></button>
+        <span class="chip ${isOverdue(t)?'late':''}">${esc(prettyDate(t.due))}</span></div>`).join(''),'No open tasks.')}
+      ${panel('UPCOMING',`<button class="iconbtn" onclick="newEvent()">+ Event</button>`,events.slice(0,5).map(e=>`<div class="project"><button class="rowlink" onclick="editEvent('${e.id}')"><b>${esc(e.title)}</b><span>${esc(prettyDate(e.date))} · ${esc(e.time)}</span></button></div>`).join(''),'No upcoming events.')}
+    </div><div class="layout2">
+      ${panel('PROJECTS',`<button class="iconbtn" onclick="show('Projects')">View all</button>`,state.projects.slice(0,5).map(p=>`<div class="project">
+        <button class="rowlink" onclick="openProject('${p.id}')"><b>${esc(p.name)}</b><span>${esc(p.status)}</span>
+        <div class="bar"><i style="width:${p.progress}%"></i></div></button><span>${p.progress}%</span></div>`).join(''),'Create a project to get started.')}
+      ${panel('RECENT ACTIVITY','',`<div class="activity">${state.activity.slice(0,6).map(([text,when])=>`<div class="event"><span class="pin"></span><div><b>${esc(text)}</b><p>${esc(when)}</p></div></div>`).join('')||'<p class="subtle">No activity yet.</p>'}</div>`,'')}
+    </div>`;
+}
+function returnToWork(defaultPage){
+  if(activeProject && viewProject(activeProject))openProject(activeProject);
+  else show(currentPage==='Dashboard'?'Dashboard':defaultPage);
+}
+function isOverdue(t){return !t.done && /^\d{4}-\d\d-\d\d$/.test(t.due) && t.due<isoDay()}
+function laneTasks(l){return state.tasks.filter(t=>t.status===l)}
+function taskCard(t){
+  return `<div class="taskcard" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}')">
+    <button class="rowlink" onclick="editTask('${t.id}')"><b>${esc(t.title)}</b>
+    <small>${esc(t.project||'No project')} · ${esc(t.priority)}</small></button>
+    <div class="actions divide"><small class="${isOverdue(t)?'late':''}">${esc(prettyDate(t.due))}</small>
+    <button class="iconbtn" onclick="toggleTask('${t.id}')">${t.done?'Reopen':'Complete'}</button></div></div>`;
+}
+function moveTask(id,status){
+  const t=state.tasks.find(x=>x.id===id);
+  if(!t || t.status===status || !['Todo','In Progress','Done'].includes(status))return;
+  t.status=status;t.done=status==='Done';logChange(t.title+' → '+status);returnToWork('Tasks');
+}
+function dropTask(e,lane){e.preventDefault();moveTask(e.dataTransfer.getData('text/plain'),lane)}
+function toggleTask(id){moveTask(id,state.tasks.find(x=>x.id===id)?.done?'Todo':'Done')}
+function editTask(id){const task=state.tasks.find(x=>x.id===id);if(task)newTask(task.project,task)}
+function newTask(project='',task){
+  form(task?'Edit task':'New task',
+    field('Task','taskName',task?.title,'text','required')+chooseProject(project)+
+    selectField('Priority','taskPriority',['Low','Medium','High'],task?.priority||'Medium')+
+    selectField('Status','taskStatus',['Todo','In Progress','Done'],task?.status||'Todo')+
+    field('Due date','taskDue',task?.due||'','date'),
+    task?'Save task':'Create task',()=>{
+      const status=value('taskStatus');
+      const next={title:required('taskName'),priority:value('taskPriority'),project:value('linkProject'),
+        status,done:status==='Done',due:value('taskDue')};
+      if(task)Object.assign(task,next);else state.tasks.unshift({id:uid('t'),...next});
+      logChange((task?'Updated task · ':'Created task · ')+next.title);returnToWork('Tasks');
+    });
+}
+let month=new Date().getMonth(),year=new Date().getFullYear();
+function byDate(a,b){return (a.date+' '+a.time).localeCompare(b.date+' '+b.time)}
+function changeMonth(delta){
+  const d=delta===0?new Date():new Date(year,month+delta,1);
+  month=d.getMonth();year=d.getFullYear();calendar();
+}
+function calendar(){
+  const filter=window.calendarProject||'',first=new Date(year,month,1);
+  const title=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const prefix=isoDay(first).slice(0,7);
+  const events=state.events.filter(e=>e.date.startsWith(prefix+'-') && (!filter || e.project===filter)).sort(byDate);
+  let cells='<div class="calcell empty"></div>'.repeat(first.getDay());
+  for(let day=1;day<=new Date(year,month+1,0).getDate();day++){
+    const iso=isoDay(new Date(year,month,day));
+    cells+=`<div class="calcell ${iso===isoDay()?'today':''}"><button class="calnum" aria-label="Add event on ${iso}" onclick="newEvent('','${iso}')">${day}</button>
+      ${events.filter(e=>e.date===iso).map(e=>`<button class="eventpill" title="${esc(e.title)}" onclick="editEvent('${e.id}')">${esc(e.time)} ${esc(e.title)}</button>`).join('')}</div>`;
+  }
+  content.innerHTML=header('WORKSPACE','Calendar','Select a day to add an event or select an event to edit it.',
+    `<div class="actions"><select aria-label="Filter by project" class="select" onchange="window.calendarProject=this.value;calendar()"><option value="">All projects</option>${options(state.projects.map(p=>p.name),filter)}</select>
+    <button class="primary" onclick="newEvent()">+ Event</button></div>`)+`<div class="card">
+    <div class="cardhead"><h3>${title} · ${events.length} events</h3>
+    <div class="actions"><button class="iconbtn" aria-label="Previous month" onclick="changeMonth(-1)">‹</button>
+    <button class="iconbtn" onclick="changeMonth(0)">Today</button><button class="iconbtn" aria-label="Next month" onclick="changeMonth(1)">›</button></div></div>
+    <div class="body calendarBody"><div class="calgrid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="calcell calhead">${d}</div>`).join('')}${cells}</div>
+    ${events.map(e=>`<div class="project"><button class="rowlink" onclick="editEvent('${e.id}')"><b>${esc(e.title)}</b><span>${esc(e.date)} · ${esc(e.time)} · ${esc(e.project||'No project')}</span></button></div>`).join('')}</div></div>`;
+}
+function editEvent(id){const e=state.events.find(x=>x.id===id);if(e)newEvent(e.project,e.date,e)}
+function newEvent(project='',date='',existing){
+  const filter=currentPage==='Calendar'?window.calendarProject:'';
+  const today=new Date(),initial=currentPage==='Calendar' && (today.getMonth()!==month || today.getFullYear()!==year)?isoDay(new Date(year,month,1)):isoDay();
+  form(existing?'Edit event':'New event',field('Title','eventTitle',existing?.title,'text','required')+
+    field('Date','eventDate',date||initial,'date','required min="1000-01-01" max="9999-12-31"')+
+    field('Time','eventTime',existing?.time||'12:00','time','required')+chooseProject(project||filter),
+    'Save event',()=>{
+      const next={title:required('eventTitle'),date:required('eventDate'),time:required('eventTime'),project:value('linkProject')};
+      if(existing)Object.assign(existing,next);else state.events.unshift({id:uid('e'),...next});
+      const [y,m]=next.date.split('-').map(Number);month=m-1;year=y;
+      if(filter && next.project!==filter)window.calendarProject='';
+      logChange((existing?'Updated event · ':'Created event · ')+next.title);
+      if(activeProject)openProject(activeProject);else show('Calendar');
+    });
+}
+function openNote(id){window.noteProject='';window.activeNoteId=id;show('Notes')}
+function newNote(project=''){
+  form('New note',field('Title','newTitle','','text','required')+chooseProject(project||window.noteProject),
+    'Create note',()=>{
+      const note={id:uid('n'),title:required('newTitle'),body:'',project:value('linkProject'),updated:'just now'};
+      state.notes.unshift(note);logChange('Created note · '+note.title);openNote(note.id);$('noteBody')?.focus();
+    });
+}
+function deleteNote(id){
+  if(!confirm('Delete this note from the current workspace?'))return;
+  state.notes=state.notes.filter(n=>n.id!==id);save();show('Notes');
+}
+function newFolder(){
+  form('New folder',field('Folder name','folderName','','text','required'),'Create',()=>{
+    const name=required('folderName');
+    if(state.folders.some(f=>f.name===name))throw Error('That folder name already exists. Choose another name.');
+    state.folders.unshift({id:uid('fo'),name,parent:window.currentFolder||''});logChange('Created folder · '+name);show('Files');
+  });
+}
+function openFolder(id){const f=state.folders.find(x=>x.id===id);if(f){window.currentFolder=f.name;show('Files')}}
+function goRootFolder(){window.currentFolder='';show('Files')}
+function goParentFolder(){window.currentFolder=state.folders.find(f=>f.name===window.currentFolder)?.parent||'';show('Files')}
+function newFile(project='',file){
+  const folder=file?.folder??(project?state.folders.find(f=>f.name===project)?.name||'':window.currentFolder||'');
+  form(file?'File details':'New text file',field('File name','fileName',file?.name||'','text','required')+chooseProject(project)+
+    selectField('Folder','fileFolder',[...new Set(['Workspace',...state.folders.map(f=>f.name),folder||'Workspace'])],folder||'Workspace')+
+    `<div class="field"><label for="fileText">Text contents</label><textarea id="fileText" rows="6">${esc(file?.text||'')}</textarea></div>
+    ${file&&file.text===undefined?'<small class="subtle">This older entry contains metadata only. Its original bytes are unavailable.</small>':''}
+    ${file?`<div class="actions"><button type="button" class="danger" onclick="deleteFile('${file.id}')">Delete</button>
+      <button type="button" class="secondary" onclick="downloadText()">Download text</button></div>`:''}`,
+    'Save file',()=>{
+      const text=$('fileText').value,dir=value('fileFolder');
+      const details={name:required('fileName'),project:value('linkProject'),folder:dir==='Workspace'?'':dir,updated:'just now'};
+      if(!file || text || file.text!==undefined)Object.assign(details,{text,type:'Text',size:new Blob([text]).size+' B'});
+      if(file)Object.assign(file,details);else state.files.unshift({id:uid('f'),...details});
+      logChange('Saved file · '+details.name);window.currentFolder=details.folder;returnToWork('Files');
+    });
+}
+function downloadText(){
+  const name=value('fileName')||'document';
+  download(name.endsWith('.txt')?name:name+'.txt',$('fileText').value,'text/plain');
+}
+function deleteFile(id){
+  if(!confirm('Delete this workspace file?'))return;
+  state.files=state.files.filter(f=>f.id!==id);save();$('editDialog').close();returnToWork('Files');
+}
+function fileMenu(id){const f=state.files.find(x=>x.id===id);if(f)newFile(f.project,f)}
+
+function projects(){content.innerHTML=header('WORKSPACE','Projects','Everything you’re building, in one place.','<button class="primary" onclick="newProject()">+ New Project</button>')+`<div class="card"><div class="cardhead"><h3>ALL PROJECTS</h3><span class="chip">${state.projects.length} projects</span></div><div class="body">${state.projects.map(p=>`<div class="project"><div onclick="openProject('${p.id}')" style="cursor:pointer;flex:1"><b>${esc(p.name)}</b><div><span>${esc(p.status)} · ${esc(p.updated)}</span></div><div class="bar"><i style="width:${p.progress}%"></i></div></div><div style="display:flex;gap:7px;align-items:center"><span class="chip">${p.progress}%</span><button class="iconbtn" onclick="editProject('${p.id}')">Edit</button><button class="iconbtn" onclick="deleteProject('${p.id}')" style="color:#ff8b8b">Delete</button></div></div>`).join('')}</div></div>`}
+function openProject(id){const p=state.projects.find(x=>x.id===id);if(!p)return;markPage('Projects');activeProject=id;crumb.textContent=p.name;const ts=state.tasks.filter(t=>t.project===p.name),ns=state.notes.filter(n=>n.project===p.name),fs=state.files.filter(f=>f.project===p.name),es=state.events.filter(e=>e.project===p.name);content.innerHTML=header('PROJECT',esc(p.name),`${esc(p.status)} · last updated ${esc(p.updated)}`,'<div style="display:flex;gap:8px"><button class="iconbtn" onclick="editProject(\''+p.id+'\')">Edit</button><button class="primary" onclick="newTask(viewProject(activeProject).name)">+ Task</button></div>')+`<div class="grid4"><div class="metric"><small>PROGRESS</small><strong>${p.progress}%</strong><div class="bar"><i style="width:${p.progress}%"></i></div></div><div class="metric"><small>TASKS</small><strong>${ts.length}</strong></div><div class="metric"><small>OPEN</small><strong>${ts.filter(t=>!t.done).length}</strong></div><div class="metric"><small>STATUS</small><strong style="font-size:18px">${esc(p.status)}</strong></div></div><div class="module project-overview"><h3>PROJECT OVERVIEW</h3><p>${esc(p.description||'No project description yet.')}</p><div class="related-stats"><div><b>${fs.length}</b><span>Files</span></div><div><b>${ns.length}</b><span>Notes</span></div><div><b>${es.length}</b><span>Events</span></div><div><b>${ts.filter(t=>t.done).length}</b><span>Completed</span></div></div></div><div class="layout2"><div class="card"><div class="cardhead"><h3>PROJECT TASKS</h3><button class="iconbtn" onclick="show('Tasks')">Open board</button></div><div class="body">${ts.slice(0,8).map(t=>`<div class="task" onclick="toggleTask('${t.id}')" style="cursor:pointer"><div><b>${esc(t.title)}</b><div><span>${esc(t.priority)} · ${esc(t.due)}</span></div></div><span class="chip">${t.done?'Done':esc(t.status)}</span></div>`).join('')||'<p style="color:var(--muted)">No tasks yet.</p>'}</div></div><div class="card"><div class="cardhead"><h3>PROJECT NOTES</h3><button class="iconbtn" onclick="newNote(viewProject(activeProject).name)">+ Note</button></div><div class="body">${ns.map(n=>`<div class="project"><div><b>${esc(n.title)}</b><div><span>${esc(n.updated)}</span></div></div><button class="iconbtn" onclick="openNote('${n.id}')">Open</button></div>`).join('')||'<p style="color:var(--muted)">No project notes.</p>'}</div></div></div><div class="layout2"><div class="card"><div class="cardhead"><h3>PROJECT FILES</h3><button class="iconbtn" onclick="newFile(viewProject(activeProject).name)">+ File</button></div><div class="body">${fs.map(f=>`<div class="project"><div><b>${esc(f.name)}</b><div><span>${esc(f.type)} · ${esc(f.size)}</span></div></div><button class="iconbtn" onclick="fileMenu('${f.id}')">Open</button></div>`).join('')||'<p style="color:var(--muted)">No project files.</p>'}</div></div><div class="card"><div class="cardhead"><h3>PROJECT EVENTS</h3><button class="iconbtn" onclick="newEvent(viewProject(activeProject).name)">+ Event</button></div><div class="body">${es.sort(byDate).slice(0,5).map(e=>`<div class="project"><div><b>${esc(e.title)}</b><div><span>${esc(e.date)} · ${esc(e.time)}</span></div></div><button class="iconbtn" onclick="editEvent('${e.id}')">Edit</button></div>`).join('')||'<p style="color:var(--muted)">No project events.</p>'}</div></div></div>`}
+function tasks(){content.innerHTML=header('WORKSPACE','Tasks','A command board for everything that needs to happen next.','<button class="primary" onclick="newTask()">+ New Task</button>')+`<div class="kpis"><div class="mini"><span>TOTAL</span><b>${state.tasks.length}</b></div><div class="mini"><span>TODO</span><b>${state.tasks.filter(t=>!t.done&&t.status!=='In Progress').length}</b></div><div class="mini"><span>IN PROGRESS</span><b>${state.tasks.filter(t=>!t.done&&t.status==='In Progress').length}</b></div><div class="mini"><span>DONE</span><b>${state.tasks.filter(t=>t.done).length}</b></div><div class="mini"><span>HIGH</span><b>${state.tasks.filter(t=>t.priority==='High'&&!t.done).length}</b></div><div class="mini"><span>DUE TODAY</span><b>${state.tasks.filter(t=>t.due===isoDay()&&!t.done).length}</b></div></div><div class="board">${['Todo','In Progress','Done'].map(l=>`<div class="lane"><div class="lanehead"><b>${l}</b><span>${laneTasks(l).length}</span></div><div class="dropzone" ondragover="event.preventDefault()" ondrop="dropTask(event,'${l}')">${laneTasks(l).map(taskCard).join('')||'<p style="color:var(--muted);font-size:11px;padding:8px">Drop tasks here.</p>'}</div></div>`).join('')}</div>`}
+function projectModal(mode='new',id=''){const p=id?state.projects.find(x=>x.id===id):null;const d=document.createElement('div');d.className='modal';d.id='projectModal';d.innerHTML=`<div class="modalbox"><div class="modalhead"><h3>${mode==='edit'?'Edit project':'Create project'}</h3><button class="iconbtn" onclick="closeProjectModal()">✕</button></div><div class="modalbody"><div class="field"><label>PROJECT NAME</label><input id="pmName" value="${esc(p?.name||'')}" placeholder="e.g. Nietzsche OS"></div><div class="field"><label>DESCRIPTION</label><textarea id="pmDesc" placeholder="What is this project?">${esc(p?.description||'')}</textarea></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="field"><label>STATUS</label><select id="pmStatus"><option>Planning</option><option>Active</option><option>On Hold</option><option>Complete</option></select></div><div class="field"><label>PROGRESS</label><input id="pmProgress" type="number" min="0" max="100" value="${p?.progress||0}"></div></div></div><div class="modalactions"><button class="secondary" onclick="closeProjectModal()">Cancel</button><button class="primary" onclick="saveProjectModal('${mode}','${id}')">${mode==='edit'?'Save changes':'Create project'}</button></div></div>`;document.body.appendChild(d);document.getElementById('pmStatus').value=p?.status||'Planning';document.getElementById('pmName').focus()}
+function closeProjectModal(){document.getElementById('projectModal')?.remove()}function newProject(){projectModal('new')}function editProject(id){projectModal('edit',id)}function saveProjectModal(mode,id){const name=document.getElementById('pmName').value.trim();if(!name)return notify('Enter a project name');
+if(state.projects.some(p=>p.id!==id && p.name.toLowerCase()===name.toLowerCase()))return notify('A project with this name already exists.');const p={name,description:document.getElementById('pmDesc').value.trim(),status:document.getElementById('pmStatus').value,progress:Math.max(0,Math.min(100,Number(document.getElementById('pmProgress').value)||0))};if(mode==='new'){const pid=uid('p');state.projects.unshift({id:pid,...p,updated:'just now'});state.activity.unshift(['Project created: '+name,'just now']);save();closeProjectModal();show('Projects')}else{const old=state.projects.find(x=>x.id===id);if(!old)return;const oldName=old.name;if(window.calendarProject===oldName)window.calendarProject=name;if(window.noteProject===oldName)window.noteProject=name;Object.assign(old,p,{updated:'just now'});state.tasks.forEach(t=>{if(t.project===oldName)t.project=name});state.notes.forEach(n=>{if(n.project===oldName)n.project=name});state.files.forEach(f=>{if(f.project===oldName)f.project=name});state.events.forEach(e=>{if(e.project===oldName)e.project=name});state.activity.unshift(['Project updated: '+name,'just now']);save();closeProjectModal();openProject(id)}}
+function deleteProject(id){const p=state.projects.find(x=>x.id===id);if(!p||!confirm('Delete project “'+p.name+'” and its tasks?'))return;state.projects=state.projects.filter(x=>x.id!==id);state.tasks=state.tasks.filter(t=>t.project!==p.name);state.activity.unshift(['Project deleted: '+p.name,'just now']);save();show('Projects')}
+function notesPage(){const filter=window.noteProject||'';const notes=state.notes.filter(n=>!filter||n.project===filter);const n=notes.find(x=>x.id===window.activeNoteId)||notes[0];window.activeNoteId=n?.id||null;const toolbar=`<div style="display:flex;gap:8px"><select class="select" style="width:auto" onchange="window.noteProject=this.value;notesPage()"><option value="">All projects</option>${state.projects.map(p=>`<option value="${esc(p.name)}" ${filter===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="primary" onclick="newNote()">+ Note</button></div>`;content.innerHTML=header('WORKSPACE','Notes','Write, capture and organize ideas.',toolbar)+`<div class="card"><div class="noteboard"><div class="notelist">${notes.map(x=>`<div class="noteitem ${x.id===window.activeNoteId?'active':''}" onclick="selectNote('${x.id}')"><b>${esc(x.title)}</b><div><small style="color:var(--muted)">${esc(x.project||'No project')} · ${esc(x.updated)}</small></div></div>`).join('')||'<p style="padding:10px;color:var(--muted)">No notes.</p>'}</div><div class="editor">${n?`<input id="noteTitle" value="${esc(n.title)}" oninput="updateNote()"><div class="chip" style="display:inline-block;margin:10px 0">${esc(n.project||'No project')}</div><textarea id="noteBody" oninput="updateNote()">${esc(n.body)}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="danger" onclick="deleteNote('${n.id}')">Delete</button><span class="chip" id="noteSave" style="margin-left:auto">${esc(statusOf())}</span></div>`:'<p style="color:var(--muted)">Create a note to begin.</p>'}</div></div></div>`}
+function selectNote(id){window.activeNoteId=id;notesPage()}function updateNote(){const n=state.notes.find(x=>x.id===window.activeNoteId);if(!n)return;n.title=document.getElementById('noteTitle').value||'Untitled';n.body=document.getElementById('noteBody').value;n.updated='just now';save();const title=document.querySelector('.noteitem.active b');if(title)title.textContent=n.title}
+function filesPage(){const current=window.currentFolder||'',folders=state.folders.filter(f=>(f.parent||'')===current),files=state.files.filter(f=>(f.folder||'')===current);content.innerHTML=header('WORKSPACE','Files','Organize text files and older file records by folder and project.','<div style="display:flex;gap:8px"><button class="secondary" onclick="newFolder()">+ Folder</button><button class="primary" onclick="newFile()">+ New File</button></div>')+`<div class="card"><div class="filetoolbar"><button class="secondary" onclick="goRootFolder()">Workspace</button>${current?`<button class="secondary" onclick="goParentFolder()">← Up</button><span class="chip">${esc(current)}</span>`:''}<span class="chip" style="margin-left:auto">${files.length} files · ${folders.length} folders</span></div>${folders.map(f=>`<div class="folderrow"><span>▰ ${esc(f.name)}</span><button class="iconbtn" onclick="openFolder('${f.id}')">Open</button></div>`).join('')||'<div style="padding:12px 16px;color:var(--muted)">No folders here.</div>'}<div class="folderrow" style="font-size:11px;color:var(--muted)">FILES</div><div class="filegrid">${files.map(f=>`<div class="fileitem" onclick="fileMenu('${f.id}')"><div class="fileicon">□</div><b>${esc(f.name)}</b><small>${esc(f.type)} · ${esc(f.size)}${f.project?' · '+esc(f.project):''}</small></div>`).join('')||'<div style="padding:12px;color:var(--muted)">No files here.</div>'}</div></div>`}
+function crm(){content.innerHTML=header('WORKSPACE','CRM','Contacts, prospects and clients.','<button class="primary" onclick="newContact()">+ Contact</button>')+`<div class="grid4"><div class="metric"><small>CONTACTS</small><strong>${state.contacts.length}</strong></div><div class="metric"><small>CLIENTS</small><strong>${state.contacts.filter(c=>c.status==='Client').length}</strong></div><div class="metric"><small>LEADS</small><strong>${state.contacts.filter(c=>c.status==='Lead').length}</strong></div><div class="metric"><small>PROSPECTS</small><strong>${state.contacts.filter(c=>c.status==='Prospect').length}</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>CONTACTS</h3></div><div class="body">${state.contacts.map(c=>`<div class="project"><div><b>${esc(c.name)}</b><div><span>${esc(c.company)} · ${esc(c.email)}</span></div></div><span class="chip">${esc(c.status)}</span></div>`).join('')}</div></div>`}function newContact(){const name=prompt('Name');if(!name?.trim())return;state.contacts.unshift({id:'c'+Date.now(),name:name.trim(),company:prompt('Company')||'',email:prompt('Email')||'',status:prompt('Status: Lead, Client, Prospect','Lead')||'Lead'});save();crm()}
+function analytics(){const done=state.tasks.filter(t=>t.done).length;content.innerHTML=header('SYSTEM','Analytics','Operational metrics from your workspace.','<button class="iconbtn" onclick="show(\'Dashboard\')">Back</button>')+`<div class="grid4"><div class="metric"><small>PROJECTS</small><strong>${state.projects.length}</strong></div><div class="metric"><small>OPEN TASKS</small><strong>${state.tasks.length-done}</strong></div><div class="metric"><small>COMPLETED</small><strong>${done}</strong></div><div class="metric"><small>AVG PROJECT</small><strong>${Math.round(state.projects.reduce((a,p)=>a+p.progress,0)/Math.max(1,state.projects.length))}%</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>PROJECT PERFORMANCE</h3></div><div class="body">${state.projects.map(p=>`<div class="project"><div style="flex:1"><b>${esc(p.name)}</b><div class="bar"><i style="width:${p.progress}%"></i></div></div><span>${p.progress}%</span></div>`).join('')}</div></div>`}
+function ai(){content.innerHTML=header('INTELLIGENCE','Nietzsche AI','Connect your Appwrite function in Settings for Gemini assistance.','<button class="primary" onclick="openAIChat()">New chat</button>')+`<div class="layout2"><div class="card"><div class="cardhead"><h3>AI CHAT</h3><span class="chip" id="aiStatus">Checking…</span></div><div class="body"><div id="aiMessages" style="display:grid;gap:10px;max-height:440px;overflow:auto"><div class="module"><h3>Nietzsche Intelligence</h3><p>Sending a message shares your prompt, project names, progress and open task titles with your configured Appwrite AI function.</p></div></div><div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px"><textarea id="aiInput" style="min-height:90px;border:1px solid var(--line);background:#0b0f14;color:#fff;padding:12px;border-radius:9px" placeholder="Ask Nietzsche AI…"></textarea><button class="primary" onclick="sendAI()">Send</button></div></div></div><div class="card"><div class="cardhead"><h3>WORKSPACE CONTEXT</h3></div><div class="body"><div class="project"><div><b>Projects</b><div><span>${state.projects.length} projects</span></div></div></div><div class="project"><div><b>Open tasks</b><div><span>${state.tasks.filter(t=>!t.done).length} tasks</span></div></div></div><div class="project"><div><b>Notes</b><div><span>${state.notes.length} notes</span></div></div></div><div class="project"><div><b>Events</b><div><span>${state.events.length} events</span></div></div></div></div></div></div>`;updateAIStatus()}
+function openAIChat(){show('AI');setTimeout(()=>document.getElementById('aiInput')?.focus(),60)}
+async function sendAI(){const input=document.getElementById('aiInput');if(!input)return;const q=input.value.trim();if(!q)return;const box=document.getElementById('aiMessages');box.insertAdjacentHTML('beforeend',`<div class="module"><b>You</b><p style="margin-top:6px">${esc(q)}</p></div>`);input.value='';if(!cloud?.user||!cloud?.config.aiFunctionId){box.insertAdjacentHTML('beforeend','<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px">Sign in and configure an AI Function ID in Settings first.</p></div>');return}const id='thinking'+Date.now();box.insertAdjacentHTML('beforeend',`<div class="module" id="${id}"><b>Nietzsche AI</b><p style="margin-top:6px">Thinking…</p></div>`);try{const context=`You are Nietzsche AI inside Nietzsche OS. Be concise, practical, and specific. Workspace has ${state.projects.length} projects, ${state.tasks.filter(t=>!t.done).length} open tasks, ${state.notes.length} notes and ${state.events.length} events. Projects: ${state.projects.map(p=>p.name+' ('+p.progress+'%)').join(', ')}. Open tasks: ${state.tasks.filter(t=>!t.done).map(t=>t.title).join(', ')}.`;const text=await generate(q,context);document.getElementById(id)?.remove();box.insertAdjacentHTML('beforeend',`<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px;white-space:pre-wrap">${esc(text)}</p></div>`)}catch(err){document.getElementById(id)?.remove();box.insertAdjacentHTML('beforeend',`<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px">AI error: ${esc(err.message||String(err))}</p></div>`)}box.scrollTop=box.scrollHeight}
+function openSearch(){if(searchOpen)return;searchOpen=true;const d=document.createElement('div');d.className='palette';d.id='searchOverlay';d.innerHTML=`<div class="palettebox"><input id="searchInput" autofocus placeholder="Search or run a command…"><div class="palette-results" id="searchResults"></div></div>`;document.body.appendChild(d);d.onclick=e=>{if(e.target===d)closeSearch()};document.getElementById('searchInput').oninput=e=>search(e.target.value);search('');$('searchInput').focus()}function closeSearch(){document.getElementById('searchOverlay')?.remove();searchOpen=false}
+function search(q){const r=document.getElementById('searchResults');const term=q.toLowerCase().trim(),rows=[];[...nav,["Settings"],["Admin"]].forEach(([n])=>{if(!term||n.toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="nav" data-page="${n}"><b>Open ${n}</b><span>Navigation</span></div>`)});[['New Project','newproject'],['New Task','newtask'],['New Note','newnote'],['New Event','newevent']].forEach(([n,c])=>{if(!term||n.toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="${c}"><b>${n}</b><span>Command</span></div>`)});state.projects.filter(p=>p.name.toLowerCase().includes(term)).slice(0,8).forEach(p=>rows.push(`<div class="palrow" data-cmd="project" data-id="${p.id}"><b>${esc(p.name)}</b><span>Project</span></div>`));r.innerHTML=rows.slice(0,20).join('')||'<div style="padding:14px;color:var(--muted)">No matches.</div>'}
+document.addEventListener('click',e=>{const row=e.target.closest('.palrow');if(!row)return;const c=row.dataset.cmd;if(c==='nav')show(row.dataset.page);else if(c==='newproject')newProject();else if(c==='newtask')newTask();else if(c==='newnote')newNote();else if(c==='newevent')newEvent();else if(c==='project')openProject(row.dataset.id);closeSearch()});document.addEventListener('keydown',e=>{if($('editDialog')?.open||busy)return;if(e.key==='Escape'){closeSearch();closeProjectModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$("projectModal"))openSearch()}});
+function money(cents){return (cents/100).toLocaleString('en-US',{style:'currency',currency:'USD'})}
+function finance(){
+  const rows=[...state.transactions].sort((a,b)=>b.date.localeCompare(a.date));
+  const sum=sign=>rows.filter(t=>Math.sign(t.cents)===sign).reduce((n,t)=>n+Math.abs(t.cents),0);
+  const income=sum(1),expenses=sum(-1);
+  content.innerHTML=header('WORKSPACE','Finance','Income and expenses recorded in this workspace, in USD.',
+    '<button class="primary" onclick="transaction()">+ Transaction</button>')+`<div class="grid4">
+    ${[['INCOME',money(income)],['EXPENSES',money(expenses)],['NET',money(income-expenses)],['ENTRIES',rows.length]].map(([label,value])=>`<div class="metric"><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
+    <div class="card spaced"><div class="cardhead"><h3>TRANSACTIONS</h3></div><div class="body">
+    ${rows.map(t=>`<div class="project"><button class="rowlink" onclick="transaction('${t.id}')"><b>${esc(t.title)}</b><span>${esc(t.date)}</span></button>
+    <b class="${t.cents<0?'late':''}">${money(t.cents)}</b></div>`).join('')||'<p class="subtle">No transactions yet.</p>'}</div></div>`;
+}
+function transaction(id){
+  const entry=state.transactions.find(t=>t.id===id);
+  form(entry?'Edit transaction':'New transaction',field('Description','entryName',entry?.title,'text','required')+
+    selectField('Type','entryType',['Income','Expense'],entry?.cents<0?'Expense':'Income')+
+    field('Amount (USD)','amount',entry?Math.abs(entry.cents)/100:'','number','min="0.01" step="0.01" required')+
+    field('Date','entryDate',entry?.date||isoDay(),'date','required'),'Save',()=>{
+      const cents=Math.round(Number(value('amount'))*100)*(value('entryType')==='Expense'?-1:1);
+      if(!Number.isSafeInteger(cents)||!cents)throw Error('Enter a valid amount.');
+      const next={title:required('entryName'),date:required('entryDate'),cents};
+      if(entry)Object.assign(entry,next);else state.transactions.unshift({id:uid('tr'),...next});
+      logChange('Saved transaction · '+next.title);finance();
+    });
+}
+const ruleTypes=['Overdue tasks','Tasks due today','Events today'];
+function matchingItems(kind){
+  if(kind===ruleTypes[0])return state.tasks.filter(isOverdue);
+  if(kind===ruleTypes[1])return state.tasks.filter(t=>!t.done&&t.due===isoDay());
+  if(kind===ruleTypes[2])return state.events.filter(e=>e.date===isoDay());
+  return [];
+}
+function reminders(){return state.rules.filter(r=>r.enabled).map(r=>({...r,items:matchingItems(r.kind)})).filter(r=>r.items.length)}
+function reminderSummary(){
+  const rows=reminders();
+  return rows.length?`<div class="module reminder">${rows.map(r=>`<button class="rowlink" onclick="show('${r.kind===ruleTypes[2]?'Calendar':'Tasks'}')"><b>${esc(r.title)} · ${r.items.length}</b><span>${r.items.slice(0,3).map(t=>esc(t.title)).join(' · ')}</span></button>`).join('')}</div>`:'';
+}
+function automations(){
+  content.innerHTML=header('WORKSPACE','Automations','Reminders appear when you open the dashboard or check notifications. No background messages.',
+    '<button class="primary" onclick="editRule()">+ Reminder</button>')+`<div class="card"><div class="cardhead"><h3>IN-APP REMINDERS</h3></div><div class="body">
+    ${state.rules.map(r=>`<div class="project"><button class="rowlink" onclick="editRule('${r.id}')"><b>${esc(r.title)}</b>
+    <span>${esc(r.kind)} · ${matchingItems(r.kind).length} matching</span></button>
+    <button aria-pressed="${!!r.enabled}" class="iconbtn" onclick="toggleRule('${r.id}')">${r.enabled?'Enabled':'Paused'}</button></div>`).join('')||'<p class="subtle">Add a reminder for overdue tasks, due dates or events.</p>'}</div></div>`;
+}
+function editRule(id){
+  const rule=state.rules.find(r=>r.id===id);
+  form(rule?'Edit reminder':'New reminder',field('Name','ruleTitle',rule?.title,'text','required')+
+    selectField('Show when there are','ruleType',ruleTypes,rule?.kind),'Save reminder',()=>{
+      const data={title:required('ruleTitle'),kind:value('ruleType')};
+      if(rule)Object.assign(rule,data);else state.rules.unshift({id:uid('r'),enabled:true,...data});
+      logChange('Saved reminder · '+data.title);automations();
+    });
+}
+function toggleRule(id){
+  const rule=state.rules.find(r=>r.id===id);if(!rule)return;
+  rule.enabled=!rule.enabled;save();automations();
+}
+$('notify').onclick=()=>{
+  const rows=reminders();
+  if(!rows.length)notify('Latest activity',state.activity[0]?.[0]||'Nothing new.');
+  else rows.forEach(r=>notify(r.title,r.items.map(i=>i.title).join(', ')));
+};
+function updateAIStatus(){
+  const el=$('aiStatus');if(el)el.textContent=cloud?.user&&cloud.config.aiFunctionId?'Configured':'Setup required';
+}
+async function generate(prompt,context){
+  if(!cloud?.config.aiFunctionId || !cloud?.user)throw Error('Sign in and configure your AI function first.');
+  const response=await cloud.functions.createExecution({functionId:cloud.config.aiFunctionId,body:JSON.stringify({prompt,context}),async:false});
+  let result;
+  try{result=JSON.parse(response.responseBody)}catch{throw Error('The function returned an unreadable response.')}
+  if(response.status==='failed'||response.responseStatusCode>=400||result.error || !result.text)
+    throw Error(result.error||'The AI function failed.');
+  return result.text;
+}
+async function boot(){
+  activate(readSession(LOCAL_KEY));
+  try{
+    const saved=localStorage.getItem(CONFIG_KEY);
+    if(saved){savedConfig=JSON.parse(saved);await connect(savedConfig)}
+  }catch{connectionIssue='Connection settings could not be read. Check Settings before connecting.'}
+  renderStatus();
+}
+window.ready=boot();
+
+</script>
 </body>
 </html>
