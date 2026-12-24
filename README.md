@@ -1,5 +1,9 @@
 # Nietzsche OS 2.2.0
 
+[Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
+
+By default, edits stay in the browser you use to open the site. To bring in work from a local file, export JSON from that copy and import it through **Settings** on the site. Back up any existing work on the site before importing. For optional cross-device sync, see the [Appwrite setup guide](APPWRITE-SETUP.md).
+
 Open `index.html` in a browser. Local mode works without a server, installer or package manager. The separate standalone HTML download contains the same app. Choose one copy and keep opening it in the same browser and location.
 
 ## Moving from 2.1
