@@ -139,14 +139,14 @@ test('JSON import validates IDs and lets the owner restore the previous snapshot
   await a.replaceWorkspace(okState('Imported'));assert.equal(a.run('state.projects[0].name'),'Imported');
   await a.restoreBackup();assert.equal(a.run('state.projects[0].name'),'R');
 });
-test('starts on dashboard, renders all 13 sections and compiles event handlers',async()=>{
+test('starts on dashboard, renders all 14 sections and compiles event handlers',async()=>{
   const a=await fake().start();assert.match(a.run('content.innerHTML'),/Good /);
   const routes=a.run('nav.map(n=>n[0]).concat(["Settings","Admin"])');
-  assert.equal(routes.length,13);
+  assert.equal(routes.length,14);
   for(const route of routes){
     a.show(route);
     const html=a.run('content.innerHTML');
-    assert.ok(html.includes('<h2>'));
+    if(route==='Studio')assert.match(html,/ML Studio/);else assert.ok(html.includes('<h2>'));
     for(const [,code] of html.matchAll(/on\w+="([^"]*)"/g))new Function('event',code);
   }
   assert.match(a.run('content.innerHTML'),/Administrator access required/);
@@ -257,4 +257,26 @@ test('Nietzsche AI opens a static Coming soon page without workspace changes',as
   a.show('AI');assert.equal(a.run('content.innerHTML'),html);
   await a.signOut();a.show('AI');
   assert.equal(a.run('content.innerHTML'),'');
+});
+
+test('Studio imports epoch metrics without copying raw training examples', async()=>{
+  const a=await fake().start();
+  const result=a.Studio.parse({version:'0.10',training:{lr:0.0004},rows:[{epoch:5,loss:2,accuracy:0.523,perplexity:7.4,privateText:'example question'}]})[0];
+  assert.equal(result.epoch,5);assert.equal(result.accuracy,52.3);assert.equal(result.rate,0.0004);
+  assert.equal(result.privateText,undefined);
+  assert.throws(()=>a.Studio.parse({rows:[{loss:-23}]}));
+  assert.throws(()=>a.Studio.parse({rows:[{epoch:12}]}));
+});
+test('Studio shows changes only for different runs with matching benchmark and tokenizer IDs',async()=>{
+  const a=await fake().start();
+  const base={id:'1',benchmark:'holdout-v2',tokenizer:'BPE-1'};
+  assert.ok(a.Studio.compatible(base,{...base,id:'2'}));
+  for(const changes of [{id:'1'},{tokenizer:'BPE-2'},{benchmark:'holdout-v1'},{benchmark:''}])assert.ok(!a.Studio.compatible(base,{...base,id:'2',...changes}));
+});
+test('Studio data round-trips safely in signed-in account backups',async()=>{
+  const a=await fake().start(),valid={...okState(),mlRuns:[{id:'r',projectId:'p1',name:'Baseline',loss:4}],mlData:[{id:'d',name:'Dataset',projectId:'p1'}]};
+  assert.equal(a.normalize(valid).mlRuns[0].loss,4);
+  assert.throws(()=>a.normalize({...valid,mlNotes:{}}));
+  valid.mlRuns[0].accuracy=230;
+  assert.throws(()=>a.normalize(valid));
 });

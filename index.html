@@ -191,7 +191,7 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.8.0'}
+.brand:after{content:'V2.9.0'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -201,6 +201,10 @@ button.metric{color:inherit;text-align:left}
 .comingSoon p{margin:0;color:var(--gold2);font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase}
 .comingSoon h2{margin:10px 0 0;font-size:clamp(35px,5vw,56px);line-height:1.12;letter-spacing:-.045em;font-weight:700}
 </style>
+<link rel="stylesheet" href="browser/policy.css">
+<link rel="stylesheet" href="studio.css">
+<script src="browser/policy.js"></script>
+<script src="studio.js"></script>
 </head>
 <body>
 <section id="gate" aria-labelledby="gateTitle">
@@ -249,7 +253,7 @@ button.metric{color:inherit;text-align:left}
 <dialog id="editDialog" aria-labelledby="dialogTitle"></dialog>
 <div class="toast-stack" id="toasts" role="status"></div>
 <script>
-const nav=[['Dashboard','⌂'],['Projects','▦'],['Tasks','✓'],['Calendar','◷'],['Files','□'],['Notes','✎'],['CRM','♢'],['Finance','$'],['Analytics','⌁'],['AI','✦'],['Automations','⚡']];
+const nav=[['Dashboard','⌂'],['Studio','◈'],['Projects','▦'],['Tasks','✓'],['Calendar','◷'],['Files','□'],['Notes','✎'],['CRM','♢'],['Finance','$'],['Analytics','⌁'],['AI','✦'],['Automations','⚡']];
 const navEl=document.getElementById('nav'),content=document.getElementById('content'),crumb=document.getElementById('crumb');navEl.innerHTML=nav.map(([n,i])=>`<button data-page="${n}">${i} ${n==='AI'?'Nietzsche AI':n}</button>`).join('');
 
 // Single owner for local state and the cloud write queue. One envelope per account.
@@ -265,7 +269,7 @@ function normalize(value) {
   if (!value || !Array.isArray(value.projects) || !Array.isArray(value.tasks))
     throw Error('Choose a workspace JSON file with projects and tasks.');
   const next = clone(value);
-  for(const key of groups){
+  for(const key of [...groups,...['mlRuns','mlData','mlNotes'].filter(k=>k in next)]){
     if(!(key in next)) next[key]=[];
     if(!Array.isArray(next[key])) throw Error('Invalid list in backup — '+key);
     const seen=new Set();
@@ -281,6 +285,13 @@ function normalize(value) {
       if(typeof item[label]!=='string') throw Error('Invalid entry in '+key+'.');
       for(const [field,v] of Object.entries(item))
         if(v!==null && typeof v==='object') throw Error('Unexpected field in '+key+' — '+field);
+      if(key.startsWith('ml')){
+        if(typeof item.projectId!=='string')throw Error('Invalid studio project reference.');
+        if(key==='mlRuns')for(const field of ['accuracy','loss','rate','perplexity','epoch']){
+          const n=item[field];
+          if(n!=null&&(!Number.isFinite(n)||n<0||(field==='accuracy'&&n>100)||(field==='epoch'&&!Number.isSafeInteger(n))))throw Error('Invalid experiment metric.');
+        }
+      }
       if(key==='projects') item.progress=Math.max(0, Math.min(100, Number(item.progress)||0));
       if(key==='tasks'){
         item.done = item.done===true || item.status==='Done';
@@ -306,6 +317,8 @@ function notify(title,message=''){
 }
 const toast=notify;
 function resetView(){
+  window.Studio?.reset();document.querySelectorAll('dialog.siteChoice').forEach(d=>d.close());
+  content.classList.remove('studioView');
   activeProject='';window.activeNoteId=null;window.noteProject='';window.calendarProject='';window.currentFolder='';
   closeSearch();closeProjectModal();$('profileMenu')?.remove();
   if($('editDialog')?.open)$('editDialog').close();
@@ -614,7 +627,7 @@ async function openAccount(r,user,token=epoch){
   pendingLogin=null;connectionIssue='';
   $('loginCode').value='';$('loginEmail').value='';$('gateCopy').textContent='';$('gateError').textContent='';
   $('gate').hidden=true;$('shell').hidden=false;$('shell').inert=false;
-  show('Dashboard');
+  show(location.hash==='#studio'?'Studio':'Dashboard');
   if(s.needsCache)await persist(s);
   if(s!==session)return;
   if(s.dirty && !s.conflict)queueSave(s);
@@ -906,6 +919,7 @@ function required(id){const v=value(id);if(!v)throw Error('Enter a name or title
 function logChange(text){state.activity.unshift([text,new Date().toLocaleString()]);save()}
 function viewProject(id){return state.projects.find(p=>p.id===id)}
 function markPage(page){
+  content.classList.toggle('studioView',page==='Studio');
   currentPage=page;
   document.querySelectorAll('#sidebar [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
   crumb.textContent=page==='AI'?'Nietzsche AI':page;$('sidebar').classList.remove('open');
@@ -913,7 +927,7 @@ function markPage(page){
 function show(page){
   if(!session || !cloud?.user)return;
   activeProject='';markPage(page);
-  const render={Dashboard:dashboard,Projects:projects,Tasks:tasks,Calendar:calendar,Files:filesPage,Notes:notesPage,CRM:crm,Finance:finance,Analytics:analytics,AI:comingSoon,Automations:automations,Settings:settings,Admin:admin};
+  const render={Dashboard:dashboard,Studio:()=>window.Studio?Studio.desktop():notify("Studio unavailable","Reload and try again."),Projects:projects,Tasks:tasks,Calendar:calendar,Files:filesPage,Notes:notesPage,CRM:crm,Finance:finance,Analytics:analytics,AI:comingSoon,Automations:automations,Settings:settings,Admin:admin};
   (render[page]||dashboard)();renderStatus();
 }
 document.addEventListener('click',e=>{
@@ -1094,7 +1108,8 @@ function tasks(){content.innerHTML=header('WORKSPACE','Tasks','A command board f
 function projectModal(mode='new',id=''){const p=id?state.projects.find(x=>x.id===id):null;const d=document.createElement('div');d.className='modal';d.id='projectModal';d.innerHTML=`<div class="modalbox"><div class="modalhead"><h3>${mode==='edit'?'Edit project':'Create project'}</h3><button class="iconbtn" onclick="closeProjectModal()">✕</button></div><div class="modalbody"><div class="field"><label>PROJECT NAME</label><input id="pmName" value="${esc(p?.name||'')}" placeholder="e.g. Nietzsche OS"></div><div class="field"><label>DESCRIPTION</label><textarea id="pmDesc" placeholder="What is this project?">${esc(p?.description||'')}</textarea></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="field"><label>STATUS</label><select id="pmStatus"><option>Planning</option><option>Active</option><option>On Hold</option><option>Complete</option></select></div><div class="field"><label>PROGRESS</label><input id="pmProgress" type="number" min="0" max="100" value="${p?.progress||0}"></div></div></div><div class="modalactions"><button class="secondary" onclick="closeProjectModal()">Cancel</button><button class="primary" onclick="saveProjectModal('${mode}','${id}')">${mode==='edit'?'Save changes':'Create project'}</button></div></div>`;document.body.appendChild(d);document.getElementById('pmStatus').value=p?.status||'Planning';document.getElementById('pmName').focus()}
 function closeProjectModal(){document.getElementById('projectModal')?.remove()}function newProject(){projectModal('new')}function editProject(id){projectModal('edit',id)}function saveProjectModal(mode,id){const name=document.getElementById('pmName').value.trim();if(!name)return notify('Enter a project name');
 if(state.projects.some(p=>p.id!==id && p.name.toLowerCase()===name.toLowerCase()))return notify('A project with this name already exists.');const p={name,description:document.getElementById('pmDesc').value.trim(),status:document.getElementById('pmStatus').value,progress:Math.max(0,Math.min(100,Number(document.getElementById('pmProgress').value)||0))};if(mode==='new'){const pid=uid('p');state.projects.unshift({id:pid,...p,updated:'just now'});state.activity.unshift(['Project created: '+name,'just now']);save();closeProjectModal();show('Projects')}else{const old=state.projects.find(x=>x.id===id);if(!old)return;const oldName=old.name;if(window.calendarProject===oldName)window.calendarProject=name;if(window.noteProject===oldName)window.noteProject=name;Object.assign(old,p,{updated:'just now'});state.tasks.forEach(t=>{if(t.project===oldName)t.project=name});state.notes.forEach(n=>{if(n.project===oldName)n.project=name});state.files.forEach(f=>{if(f.project===oldName)f.project=name});state.events.forEach(e=>{if(e.project===oldName)e.project=name});state.activity.unshift(['Project updated: '+name,'just now']);save();closeProjectModal();openProject(id)}}
-function deleteProject(id){const p=state.projects.find(x=>x.id===id);if(!p||!confirm('Delete project “'+p.name+'” and its tasks?'))return;state.projects=state.projects.filter(x=>x.id!==id);state.tasks=state.tasks.filter(t=>t.project!==p.name);state.activity.unshift(['Project deleted: '+p.name,'just now']);save();show('Projects')}
+function deleteProject(id){const p=state.projects.find(x=>x.id===id);if(!p||!confirm('Delete project “'+p.name+'” and its tasks? Studio records will move to Personal lab.'))return;for(const k of ['mlRuns','mlNotes','mlData'])for(const row of state[k]||[])if(row.projectId===id)row.projectId='';
+state.projects=state.projects.filter(x=>x.id!==id);state.tasks=state.tasks.filter(t=>t.project!==p.name);state.activity.unshift(['Project deleted: '+p.name,'just now']);save();show('Projects')}
 function notesPage(){const filter=window.noteProject||'';const notes=state.notes.filter(n=>!filter||n.project===filter);const n=notes.find(x=>x.id===window.activeNoteId)||notes[0];window.activeNoteId=n?.id||null;const toolbar=`<div style="display:flex;gap:8px"><select class="select" style="width:auto" onchange="window.noteProject=this.value;notesPage()"><option value="">All projects</option>${state.projects.map(p=>`<option value="${esc(p.name)}" ${filter===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="primary" onclick="newNote()">+ Note</button></div>`;content.innerHTML=header('WORKSPACE','Notes','Write, capture and organize ideas.',toolbar)+`<div class="card"><div class="noteboard"><div class="notelist">${notes.map(x=>`<div class="noteitem ${x.id===window.activeNoteId?'active':''}" onclick="selectNote('${x.id}')"><b>${esc(x.title)}</b><div><small style="color:var(--muted)">${esc(x.project||'No project')} · ${esc(x.updated)}</small></div></div>`).join('')||'<p style="padding:10px;color:var(--muted)">No notes.</p>'}</div><div class="editor">${n?`<input id="noteTitle" value="${esc(n.title)}" oninput="updateNote()"><div class="chip" style="display:inline-block;margin:10px 0">${esc(n.project||'No project')}</div><textarea id="noteBody" oninput="updateNote()">${esc(n.body)}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="danger" onclick="deleteNote('${n.id}')">Delete</button><span class="chip" id="noteSave" style="margin-left:auto">${esc(statusOf())}</span></div>`:'<p style="color:var(--muted)">Create a note to begin.</p>'}</div></div></div>`}
 function selectNote(id){window.activeNoteId=id;notesPage()}function updateNote(){const n=state.notes.find(x=>x.id===window.activeNoteId);if(!n)return;n.title=document.getElementById('noteTitle').value||'Untitled';n.body=document.getElementById('noteBody').value;n.updated='just now';save();const title=document.querySelector('.noteitem.active b');if(title)title.textContent=n.title}
 function filesPage(){const current=window.currentFolder||'',folders=state.folders.filter(f=>(f.parent||'')===current),files=state.files.filter(f=>(f.folder||'')===current);content.innerHTML=header('WORKSPACE','Files','Organize text files and older file records by folder and project.','<div style="display:flex;gap:8px"><button class="secondary" onclick="newFolder()">+ Folder</button><button class="primary" onclick="newFile()">+ New File</button></div>')+`<div class="card"><div class="filetoolbar"><button class="secondary" onclick="goRootFolder()">Workspace</button>${current?`<button class="secondary" onclick="goParentFolder()">← Up</button><span class="chip">${esc(current)}</span>`:''}<span class="chip" style="margin-left:auto">${files.length} files · ${folders.length} folders</span></div>${folders.map(f=>`<div class="folderrow"><span>▰ ${esc(f.name)}</span><button class="iconbtn" onclick="openFolder('${f.id}')">Open</button></div>`).join('')||'<div style="padding:12px 16px;color:var(--muted)">No folders here.</div>'}<div class="folderrow" style="font-size:11px;color:var(--muted)">FILES</div><div class="filegrid">${files.map(f=>`<div class="fileitem" onclick="fileMenu('${f.id}')"><div class="fileicon">□</div><b>${esc(f.name)}</b><small>${esc(f.type)} · ${esc(f.size)}${f.project?' · '+esc(f.project):''}</small></div>`).join('')||'<div style="padding:12px;color:var(--muted)">No files here.</div>'}</div></div>`}
@@ -1185,6 +1200,7 @@ $('notify').onclick=()=>{
   else rows.forEach(r=>notify(r.title,r.items.map(i=>i.title).join(', ')));
 };
 
+window.addEventListener('hashchange',()=>{if(session&&location.hash==='#studio')show('Studio')});
 window.ready=boot();
 
 </script>

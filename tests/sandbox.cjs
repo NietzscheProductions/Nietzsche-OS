@@ -10,8 +10,8 @@ class Store {
 function launch(path, localStorage = new Store(), extra = {}){
   const nodes = new Map(), handlers = {}, timers = new Map();
   function node(){
-    const n={value:'',textContent:'',innerHTML:'',style:{},dataset:{},classList:{add(){},toggle(){},remove(){}},
-      querySelector(){return null},showModal(){this.open=true},close(){this.open=false;this.onclose?.()},focus(){},setAttribute(k,v){this[k]=v},remove(){nodes.delete(this.id)}, appendChild(child){if(child.id)nodes.set(child.id,child)}, addEventListener(){},querySelectorAll(){return []},
+    const n={firstChild:{},lastChild:{},clientWidth:740,clientHeight:580,value:'',textContent:'',innerHTML:'',style:{},dataset:{},classList:{add(){},toggle(){},remove(){}},
+      querySelector(){return null},showModal(){this.open=true},close(){this.open=false;this.onclose?.()},focus(){},setAttribute(k,v){this[k]=v},remove(){nodes.delete(this.id)}, append(child){this.appendChild(child)},appendChild(child){if(child.id)nodes.set(child.id,child)}, addEventListener(){},querySelectorAll(){return []},
       insertAdjacentHTML(_,html){this.innerHTML+=html}};
     return n;
   }
@@ -26,6 +26,7 @@ function launch(path, localStorage = new Store(), extra = {}){
   ctx.window=ctx;
   vm.createContext(ctx);
   ctx.run=code=>vm.runInContext(code,ctx);
+  ctx.run(fs.readFileSync(require("node:path").join(__dirname,"..","studio.js"),"utf8"));
   for(const [,code] of fs.readFileSync(path,'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g))ctx.run(code);
   return ctx;
 }

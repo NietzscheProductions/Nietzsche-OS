@@ -1,8 +1,23 @@
-# Nietzsche OS 2.8.0
+# Nietzsche OS 2.9.0
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
 Enter your email address and select **Send sign-in code**. Type the six digits from your email into Nietzsche OS. The same email opens the same workspace on another device. A new account starts with an empty workspace. Use **Account → Sign out** when you finish on a shared device.
+
+## ML Studio
+
+[Open the desktop](https://nietzscheproductions.github.io/Nietzsche-OS/#studio) or select **Studio** after signing in. Start in Personal lab or use **+** to create a project. Its records belong to your account. Use the dock to switch tools. Drag a window by its title bar, resize from its lower corner or use **Arrange**. On a phone, each tool fills the desktop.
+
+- **Runs** logs a planned, running, paused or evaluated experiment. Import a JSON evaluation and review the selected epoch before saving. The importer accepts a single object or a report containing rows or scores. Use fractions for accuracy, percentages for accuracy_percent, and JSON numbers for loss and perplexity. No prompts, raw reports or weights are uploaded by the importer. Checkpoint references and dataset IDs visible in the form are part of the saved record.
+- **Datasets** records source paths, versions and split notes. **Lab book** keeps observations tied to a project.
+- **Compare** shows changes from a baseline only for distinct runs with matching nonempty evaluation set and tokenizer IDs. Accuracy changes are percentage points. Confirm the scoring method and test examples yourself.
+- **Research** launches Colab, Kaggle, GitHub, Hugging Face, arXiv and other sites. The desktop records results manually or from JSON. It does not start training jobs or monitor external accounts.
+
+### Browsing controls
+
+[Search and bookmarks](https://nietzscheproductions.github.io/Nietzsche-OS/browser/) opens in an ordinary browser. New external sites launched from Studio ask for permission. **Open once** authorizes one launch. **Always allow** remembers the exact scheme, host and port. Use **Sites → Forget** to withdraw approval. Approvals, bookmarks and search preferences are local to the browser profile and shared by people who use it. Avoid saving private links on a shared computer. In the web version, later navigation and redirects in the external tab are under that browser’s control.
+
+The experimental [Mac browser branch](https://github.com/NietzscheProductions/Nietzsche-OS/tree/browser-preview) adds top-level site checks inside its own WebKit tabs. A one-time approval covers that tab’s current visit. The checks do not filter subresources or replace network controls.
 
 ## How access works
 

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b1524">
+<meta name="referrer" content="no-referrer">
+<title>Nietzsche Studio</title>
+<link rel="icon" href="compass.svg">
+<link rel="stylesheet" href="browser.css">
+<link rel="stylesheet" href="policy.css">
+<script defer src="policy.js"></script>
+<script defer src="browser.js"></script>
+</head>
+<body>
+<header id="chrome" hidden>
+  <div class="strip"><div id="tabs" role="tablist" aria-label="Tabs"></div><button id="newTab" aria-label="New tab" title="New tab (⌘T)" data-icon="plus"></button></div>
+  <div class="toolbar">
+    <button id="back" title="Back (⌘[)" aria-label="Back" data-icon="back"></button>
+    <button id="forward" title="Forward (⌘])" aria-label="Forward" data-icon="forward"></button>
+    <button id="reload" title="Reload (⌘R)" aria-label="Reload" data-icon="reload"></button>
+    <button id="home" title="Start page" aria-label="Start page" data-icon="home"></button>
+    <form id="location"><span id="security" data-icon="search"></span>
+      <input id="address" type="text" aria-label="Address and search" placeholder="Search or enter an address" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <button type="button" id="star" aria-label="Bookmark this page" title="Bookmark this page (⌘D)" data-icon="star"></button>
+    </form>
+    <button id="library" title="Bookmarks (⇧⌘B)" aria-label="Bookmarks" data-icon="book"></button>
+  </div>
+</header>
+<main id="page">
+  <nav><a id="workspace" href="https://nietzscheproductions.github.io/Nietzsche-OS/#studio" target="_blank" rel="noopener noreferrer"><span class="n">N</span> Open desktop</a>
+  <div class="row"><button id="sites" aria-label="Allowed sites" title="Allowed sites" data-icon="lock"></button><button id="bookmarks" data-icon="book">Bookmarks</button></div></nav>
+  <section id="start">
+    <h1><img src="compass.svg" alt="">Nietzsche</h1>
+    <form id="search"><span data-icon="search"></span><input type="text" id="query" placeholder="Search or enter a URL" aria-label="Search or enter a URL" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"><button type="submit" data-icon="forward" aria-label="Go" title="Go"></button></form>
+    <div class="prefs"><label for="engine">Search with</label><select id="engine" aria-label="Search engine"><option value="google">Google</option><option value="duck">DuckDuckGo</option><option value="bing">Bing</option></select></div>
+    <div id="favorites" aria-label="Favorites"></div>
+  </section>
+  <section id="manage" hidden>
+    <div class="row"><h2>Bookmarks</h2><button class="pill" id="addLink" data-icon="plus">Add bookmark</button></div>
+    <p id="local"></p><input type="search" placeholder="Find a bookmark" aria-label="Find a bookmark" id="filter">
+    <div id="list"></div>
+  </section>
+  <section id="errorPage" hidden><h2>This page couldn’t load</h2><p id="why"></p><button id="retry" class="pill">Try again</button></section>
+  <footer id="note">Links open in your browser’s tabs. Nietzsche checks the first site you open.</footer>
+</main>
+<dialog id="editor" aria-labelledby="edTitle"><form id="edit">
+  <h2 id="edTitle">Add bookmark</h2>
+  <label>Name<input id="name" autocomplete="off" maxlength="100" placeholder="Optional"></label>
+  <label>Address<input id="link" autocomplete="off" autocapitalize="off" required placeholder="https://example.com" spellcheck="false"></label>
+  <p id="editError" role="alert"></p>
+  <div class="row"><button type="button" id="remove">Remove</button><span></span><button type="button" id="cancel">Cancel</button><button type="submit" id="save" class="pill">Save</button></div>
+</form></dialog>
+<div id="toast" hidden role="status"></div>
+</body>
+</html>
