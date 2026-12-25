@@ -191,8 +191,41 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.3.0'}
+.brand:after{content:'V2.4.0'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+#aiPreview a{margin-left:10px;color:#e6c47e;font-size:14px}
+.aiLayout{align-items:start;grid-template-columns:minmax(0,1.6fr) minmax(265px,1fr);gap:18px}
+.aiLayout h3{font-size:11px;letter-spacing:.12em}
+.aiLayout .body{padding:21px}
+.aiSide{display:grid;gap:16px}
+.aiSide p:last-child,.aiSide #aiStatus{margin:0}
+.aiSide #aiStatus{font-size:15px;color:var(--gold2);font-weight:600;margin-bottom:9px}
+.aiLayout .subtle{font-size:13px;line-height:1.55}
+.aiLayout textarea{display:block;width:100%;min-height:152px;resize:vertical;padding:15px 16px;margin:8px 0 16px;border-radius:11px;background:#080d13;border:1px solid #344150;color:#f7f9fc;line-height:1.5;font-size:15px}
+.aiLayout textarea::placeholder{color:#8492a3}
+.aiActions a,.aiActions button{display:inline-flex;justify-content:center;align-items:center;text-decoration:none;font-size:14px;min-height:43px}
+.aiActions a.primary{background:linear-gradient(#f4d391,#deb369);color:#21190e;border-color:#f9d592;font-weight:650}
+.aiActions a.primary:hover{filter:brightness(1.08)}
+.aiActions button:disabled{opacity:.6;cursor:default}
+#aiPreview summary{cursor:pointer;font-size:13px;color:#e6c47e}
+#copyPreview{font-size:13px;min-height:126px}
+.aiOption{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;padding-bottom:15px}
+.aiOption input{accent-color:#deb369;width:17px;height:17px;margin:0;flex:none}
+.aiOption span{color:#aeb9c6;font-size:12px;margin-left:auto}
+.aiIdeas{border-top:1px solid #293442;padding-top:15px;margin-top:20px}
+.aiIdeas h3{color:var(--muted);margin-bottom:8px}
+.aiIdea{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;color:#d7dfeb;border:0;border-radius:6px;text-align:left;padding:10px 0;font-size:14px;line-height:1.4}
+.aiIdea span:last-child{color:#dbb370}
+.aiIdea:hover{color:var(--gold2)}
+#aiMessages{max-height:375px;overflow:auto;border-bottom:1px solid #2b3542;margin-bottom:20px}
+.aiTurn{padding:12px 14px;margin-bottom:12px;border-radius:10px;background:#0c1119;line-height:1.55;overflow-wrap:anywhere}
+.aiTurn:nth-child(even){background:#141d25}
+.aiTurn b{font-size:12px;color:var(--gold2)}
+.aiTurn p{margin:6px 0 0;white-space:pre-wrap;font-size:14px}
+@media(max-width:980px){.aiLayout{grid-template-columns:minmax(0,1fr)}.aiLayout .body{padding:16px}}
+@media(max-width:560px){.aiActions>*{width:100%}.aiLayout textarea{font-size:16px}}
 </style>
 </head>
 <body>
@@ -537,7 +570,7 @@ window.addEventListener('storage',e=>{
 // Public project identifiers only. The site never receives an administrator key.
 const config=Object.freeze({
   endpoint:'https://nyc.cloud.appwrite.io/v1',projectId:'6a9af6ef000dc8826ed3',
-  databaseId:'6a9b127e003933fd43c1',tableId:'workspace',aiFunctionId:''
+  databaseId:'6a9b127e003933fd43c1',tableId:'workspace',aiFunctionId:'nietzsche-openai'
 });
 let cloud=null,clientServices=null,pendingLogin=null,epoch=0,authBusy=false,watchTimer=0;
 const SIGNED_OUT='nietzscheOS.v23.signedOut';
@@ -563,6 +596,7 @@ async function services(){
   return clientServices;
 }
 function clearWorkspace(){
+  chat=null;
   ++epoch;
   clearTimeout(watchTimer);
   if(session)clearTimeout(session.timer);
@@ -777,7 +811,7 @@ function admin(){
   content.innerHTML=header('SYSTEM','Admin Console','Appwrite workspace diagnostics.')+(admin?`
     <div class="module"><h3>${esc(user.email)}</h3><p>Administrator · ${esc(statusOf())}</p>
     <p>Projects · ${state.projects.length} &nbsp; Open tasks · ${state.tasks.filter(t=>!t.done).length}</p>
-    <p>AI function · ${cloud.config.aiFunctionId?'Configured':'Not configured'}</p>
+    <p>OpenAI · ${chat?.ready?'Key configured':'Check the AI tab for availability'}</p>
     <button class="secondary" onclick="show('Settings')">Backups and sync</button></div>`:`
     <div class="module"><h3>Administrator access required</h3><p>Use an account with the Appwrite admin label.</p>
     <button class="primary" onclick="openAuth()">${user?'Account settings':'Sign in'}</button></div>`);
@@ -1095,9 +1129,195 @@ function selectNote(id){window.activeNoteId=id;notesPage()}function updateNote()
 function filesPage(){const current=window.currentFolder||'',folders=state.folders.filter(f=>(f.parent||'')===current),files=state.files.filter(f=>(f.folder||'')===current);content.innerHTML=header('WORKSPACE','Files','Organize text files and older file records by folder and project.','<div style="display:flex;gap:8px"><button class="secondary" onclick="newFolder()">+ Folder</button><button class="primary" onclick="newFile()">+ New File</button></div>')+`<div class="card"><div class="filetoolbar"><button class="secondary" onclick="goRootFolder()">Workspace</button>${current?`<button class="secondary" onclick="goParentFolder()">← Up</button><span class="chip">${esc(current)}</span>`:''}<span class="chip" style="margin-left:auto">${files.length} files · ${folders.length} folders</span></div>${folders.map(f=>`<div class="folderrow"><span>▰ ${esc(f.name)}</span><button class="iconbtn" onclick="openFolder('${f.id}')">Open</button></div>`).join('')||'<div style="padding:12px 16px;color:var(--muted)">No folders here.</div>'}<div class="folderrow" style="font-size:11px;color:var(--muted)">FILES</div><div class="filegrid">${files.map(f=>`<div class="fileitem" onclick="fileMenu('${f.id}')"><div class="fileicon">□</div><b>${esc(f.name)}</b><small>${esc(f.type)} · ${esc(f.size)}${f.project?' · '+esc(f.project):''}</small></div>`).join('')||'<div style="padding:12px;color:var(--muted)">No files here.</div>'}</div></div>`}
 function crm(){content.innerHTML=header('WORKSPACE','CRM','Contacts, prospects and clients.','<button class="primary" onclick="newContact()">+ Contact</button>')+`<div class="grid4"><div class="metric"><small>CONTACTS</small><strong>${state.contacts.length}</strong></div><div class="metric"><small>CLIENTS</small><strong>${state.contacts.filter(c=>c.status==='Client').length}</strong></div><div class="metric"><small>LEADS</small><strong>${state.contacts.filter(c=>c.status==='Lead').length}</strong></div><div class="metric"><small>PROSPECTS</small><strong>${state.contacts.filter(c=>c.status==='Prospect').length}</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>CONTACTS</h3></div><div class="body">${state.contacts.map(c=>`<div class="project"><div><b>${esc(c.name)}</b><div><span>${esc(c.company)} · ${esc(c.email)}</span></div></div><span class="chip">${esc(c.status)}</span></div>`).join('')}</div></div>`}function newContact(){const name=prompt('Name');if(!name?.trim())return;state.contacts.unshift({id:'c'+Date.now(),name:name.trim(),company:prompt('Company')||'',email:prompt('Email')||'',status:prompt('Status: Lead, Client, Prospect','Lead')||'Lead'});save();crm()}
 function analytics(){const done=state.tasks.filter(t=>t.done).length;content.innerHTML=header('SYSTEM','Analytics','Operational metrics from your workspace.','<button class="iconbtn" onclick="show(\'Dashboard\')">Back</button>')+`<div class="grid4"><div class="metric"><small>PROJECTS</small><strong>${state.projects.length}</strong></div><div class="metric"><small>OPEN TASKS</small><strong>${state.tasks.length-done}</strong></div><div class="metric"><small>COMPLETED</small><strong>${done}</strong></div><div class="metric"><small>AVG PROJECT</small><strong>${Math.round(state.projects.reduce((a,p)=>a+p.progress,0)/Math.max(1,state.projects.length))}%</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>PROJECT PERFORMANCE</h3></div><div class="body">${state.projects.map(p=>`<div class="project"><div style="flex:1"><b>${esc(p.name)}</b><div class="bar"><i style="width:${p.progress}%"></i></div></div><span>${p.progress}%</span></div>`).join('')}</div></div>`}
-function ai(){content.innerHTML=header('INTELLIGENCE','Nietzsche AI','The workspace owner can enable an Appwrite AI function.','<button class="primary" onclick="openAIChat()">New chat</button>')+`<div class="layout2"><div class="card"><div class="cardhead"><h3>AI CHAT</h3><span class="chip" id="aiStatus">Checking…</span></div><div class="body"><div id="aiMessages" style="display:grid;gap:10px;max-height:440px;overflow:auto"><div class="module"><h3>Nietzsche Intelligence</h3><p>Sending a message shares your prompt, project names, progress and open task titles with your configured Appwrite AI function.</p></div></div><div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px"><textarea id="aiInput" style="min-height:90px;border:1px solid var(--line);background:#0b0f14;color:#fff;padding:12px;border-radius:9px" placeholder="Ask Nietzsche AI…"></textarea><button class="primary" onclick="sendAI()">Send</button></div></div></div><div class="card"><div class="cardhead"><h3>WORKSPACE CONTEXT</h3></div><div class="body"><div class="project"><div><b>Projects</b><div><span>${state.projects.length} projects</span></div></div></div><div class="project"><div><b>Open tasks</b><div><span>${state.tasks.filter(t=>!t.done).length} tasks</span></div></div></div><div class="project"><div><b>Notes</b><div><span>${state.notes.length} notes</span></div></div></div><div class="project"><div><b>Events</b><div><span>${state.events.length} events</span></div></div></div></div></div></div>`;updateAIStatus()}
-function openAIChat(){show('AI');setTimeout(()=>document.getElementById('aiInput')?.focus(),60)}
-async function sendAI(){const input=document.getElementById('aiInput');if(!input)return;const q=input.value.trim();if(!q)return;const box=document.getElementById('aiMessages');box.insertAdjacentHTML('beforeend',`<div class="module"><b>You</b><p style="margin-top:6px">${esc(q)}</p></div>`);input.value='';if(!cloud?.user||!cloud?.config.aiFunctionId){box.insertAdjacentHTML('beforeend','<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px">The AI function is not configured for this site.</p></div>');return}const id='thinking'+Date.now();box.insertAdjacentHTML('beforeend',`<div class="module" id="${id}"><b>Nietzsche AI</b><p style="margin-top:6px">Thinking…</p></div>`);try{const context=`You are Nietzsche AI inside Nietzsche OS. Be concise, practical, and specific. Workspace has ${state.projects.length} projects, ${state.tasks.filter(t=>!t.done).length} open tasks, ${state.notes.length} notes and ${state.events.length} events. Projects: ${state.projects.map(p=>p.name+' ('+p.progress+'%)').join(', ')}. Open tasks: ${state.tasks.filter(t=>!t.done).map(t=>t.title).join(', ')}.`;const text=await generate(q,context);document.getElementById(id)?.remove();box.insertAdjacentHTML('beforeend',`<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px;white-space:pre-wrap">${esc(text)}</p></div>`)}catch(err){document.getElementById(id)?.remove();box.insertAdjacentHTML('beforeend',`<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px">AI error: ${esc(err.message||String(err))}</p></div>`)}box.scrollTop=box.scrollHeight}
+// Chat drafts and replies stay in the current signed-in tab.
+let chat=null;
+function blankChat(){
+  return {draft:'',projects:false,tasks:false,history:[],ready:false,
+    availability:'Checking in-app replies…',waiting:false,feedback:'',check:0};
+}
+const suggestions=[
+  'Help me decide what to work on today.',
+  'Turn my open tasks into a realistic plan for this week.',
+  'Draft a short progress update for my projects.'
+];
+function workspaceExcerpt(c){
+  const parts=[];
+  if(c.projects){
+    const lines=state.projects.map(p=>'- '+String(p.name).slice(0,130)+' · '+p.progress+'%');
+    parts.push('Projects\n'+(lines.join('\n')||'None'));
+  }
+  if(c.tasks){
+    const lines=state.tasks.filter(t=>!t.done).map(t=>'- '+String(t.title).slice(0,170)+' · '+String(prettyDate(t.due)).slice(0,30));
+    parts.push('Open tasks\n'+(lines.join('\n')||'None'));
+  }
+  const raw=parts.join('\n\n');
+  return raw.length>3300?raw.slice(0,3300)+'\n[Excerpt shortened]':raw;
+}
+function promptToCopy(c){
+  const context=workspaceExcerpt(c);
+  return c.draft.trim()+(context?'\n\nWorkspace reference\n'+context:'');
+}
+function recentTurns(c){
+  const turns=[];
+  let size=0;
+  for(let i=c.history.length-2;i>=0 && turns.length<6;i-=2){
+    const pair=c.history.slice(i,i+2).map(m=>({role:m.role,content:m.content.slice(0,4000)}));
+    size+=pair[0].content.length+pair[1].content.length;
+    if(size>12000)break;
+    turns.unshift(...pair);
+  }
+  return turns;
+}
+function ai(){
+  if(!session||!cloud?.user)return;
+  const c=chat??=blankChat();
+  content.innerHTML=header('INTELLIGENCE','Ask ChatGPT','Prepare a prompt here, then paste it into your ChatGPT conversation.',
+    '<button class="secondary" onclick="openAIChat()">New chat</button>')+`
+  <div class="layout2 aiLayout">
+    <div class="card">
+      <div class="cardhead"><h3>YOUR PROMPT</h3><span class="chip">ChatGPT</span></div>
+      <div class="body">
+        <div id="aiMessages" role="log" aria-live="polite" hidden></div>
+        <label class="subtle" for="aiInput">What do you want help with?</label>
+        <textarea id="aiInput" maxlength="4000" placeholder="Write a question or choose a prompt below…"></textarea>
+        <div class="actions aiActions">
+          <a id="copyOpen" class="primary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" onclick="copyForChatGPT(event)">Copy &amp; open ChatGPT ↗</a>
+          <button class="secondary" id="aiSend" onclick="sendAI()" hidden>Ask here</button>
+        </div>
+        <p id="aiFeedback" class="subtle" role="status"></p>
+        <details id="aiPreview"><summary>Preview what gets copied</summary>
+          <textarea aria-label="Prompt preview" readonly id="copyPreview"></textarea>
+          <button class="iconbtn" onclick="$('copyPreview').select()">Select text</button>
+          <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT ↗</a>
+        </details>
+        <div class="aiIdeas"><h3>START WITH A QUESTION</h3>
+        ${suggestions.map((t,i)=>`<button class="aiIdea" onclick="useSuggestion(${i})"><span>${esc(t)}</span><span aria-hidden="true">↗</span></button>`).join('')}</div>
+      </div>
+    </div>
+    <div class="aiSide">
+      <div class="card"><div class="cardhead"><h3>WORKSPACE DETAILS</h3><span class="chip">Optional</span></div>
+        <div class="body">
+          <label class="aiOption"><input type="checkbox" id="aiProjects" ${c.projects?'checked':''}>Project names and progress <span>${state.projects.length}</span></label>
+          <label class="aiOption"><input type="checkbox" id="aiTasks" ${c.tasks?'checked':''}>Open tasks and due dates <span>${state.tasks.filter(t=>!t.done).length}</span></label>
+          <p class="subtle">Only selected details are added to your prompt. Notes, contacts, files and financial records stay out.</p>
+        </div>
+      </div>
+      <div class="card"><div class="cardhead"><h3>IN-APP REPLIES</h3><button class="iconbtn" onclick="checkAI(chat)">Check</button></div>
+        <div class="body"><p id="aiStatus" role="status"></p>
+          <p class="subtle" id="aiExplain"></p>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  $('aiInput').value=c.draft;
+  $('aiInput').oninput=()=>{c.draft=$('aiInput').value;c.feedback='';refreshComposer(c)};
+  for(const [id,key] of [['aiProjects','projects'],['aiTasks','tasks']]){
+    $(id).onchange=()=>{c[key]=$(id).checked;c.feedback='';refreshComposer(c)};
+  }
+  paintChat(c);checkAI(c);
+}
+function openAIChat(){
+  if(!session||chat?.waiting)return;
+  chat=blankChat();show('AI');$('aiInput')?.focus();
+}
+function refreshComposer(c){
+  if(chat!==c||currentPage!=='AI'||!$('aiInput'))return;
+  $('copyPreview').value=promptToCopy(c);
+  $('aiFeedback').textContent=c.feedback||'Paste the copied text into ChatGPT, review it, then send it.';
+  $('aiStatus').textContent=c.availability;
+  $('aiExplain').textContent=c.ready?'Ask here sends your prompt, selected details and up to three recent exchanges to the OpenAI API. Replies stay in this tab until you start a new chat or sign out.':
+    'Copy & open ChatGPT works with your ChatGPT account. Replies inside Nietzsche OS require a separate OpenAI API key in Appwrite.';
+  $('aiSend').hidden=!c.ready;
+  $('aiSend').disabled=c.waiting||!c.draft.trim();
+  $('aiSend').textContent=c.waiting?'Waiting…':'Ask here';
+  $('aiInput').disabled=c.waiting;
+}
+function paintChat(c){
+  if(c!==chat||currentPage!=='AI'||!$('aiMessages'))return;
+  const box=$('aiMessages');
+  box.hidden=!c.history.length&&!c.waiting;
+  box.innerHTML=c.history.map(m=>`<div class="aiTurn"><b>${m.role==='user'?'You':'OpenAI'}</b><p>${esc(m.content)}</p></div>`).join('')+
+    (c.waiting?'<p class="subtle">Waiting for OpenAI…</p>':'');
+  box.scrollTop=box.scrollHeight;refreshComposer(c);
+}
+function useSuggestion(i){
+  if(!chat||chat.waiting||!suggestions[i])return;
+  if(chat.draft.trim() && !confirm('Replace your draft with this suggestion?'))return;
+  chat.draft=suggestions[i];chat.feedback=i===0?'':'Choose which workspace details to include before sending.';
+  $('aiInput').value=chat.draft;refreshComposer(chat);$('aiInput').focus();
+}
+async function copyForChatGPT(event){
+  const c=chat;
+  if(!c||!session||!c.draft.trim()||c.waiting){
+    event.preventDefault();if(c){c.feedback=c.waiting?'Wait for the current reply.':'Enter your question first.';refreshComposer(c);$('aiInput')?.focus()}
+    return;
+  }
+  // The link contains no workspace data or prompt. Start the clipboard operation
+  // during the click, before the browser follows the link in another tab.
+  try{
+    if(!navigator.clipboard?.writeText){event.preventDefault();throw Error('Clipboard unavailable')}
+    await navigator.clipboard.writeText(promptToCopy(c));
+    if(chat!==c)return;
+    c.feedback='Copied. Paste into ChatGPT and send when you are ready.';
+  }catch{
+    if(chat!==c)return;
+    if($('aiPreview'))$('aiPreview').open=true;
+    c.feedback='Copy the preview manually, then open ChatGPT at chatgpt.com.';
+  }
+  refreshComposer(c);
+}
+async function callAI(payload){
+  if(!cloud?.user || !session || !cloud.config.aiFunctionId)throw Error('Sign in to use in-app replies.');
+  const result=await timed(cloud.functions.createExecution({
+    functionId:cloud.config.aiFunctionId,method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload),async:false
+  }),32000);
+  let data;
+  try{data=JSON.parse(result.responseBody)}catch{throw Error('The in-app service returned no reply.')}
+  if(result.status==='failed'||result.responseStatusCode>=400||data.error){
+    const error=Error(data.error||'The in-app service is unavailable.');
+    error.notReady=data.ready===false;
+    throw error;
+  }
+  return data;
+}
+async function checkAI(c){
+  if(!session||!c||c.waiting)return;
+  const check=++c.check;
+  c.availability='Checking in-app replies…';
+  refreshComposer(c);
+  try{
+    const status=await callAI({action:'status'});
+    if(chat!==c||c.check!==check)return;
+    c.ready=status.ready===true;
+    c.availability=c.ready?'OpenAI API key configured':'OpenAI API key required';
+  }catch(err){
+    if(chat!==c||c.check!==check)return;
+    c.ready=false;
+    c.availability=[401,403].includes(err.code)?'In-app replies are restricted to the owner.':'In-app replies unavailable';
+  }
+  refreshComposer(c);
+}
+async function sendAI(){
+  const c=chat;
+  if(!session||!c?.ready||c.waiting||!c.draft.trim())return;
+  const prompt=c.draft.trim();
+  const request={prompt,history:recentTurns(c),context:workspaceExcerpt(c)};
+  c.waiting=true;c.feedback='Sending to OpenAI…';paintChat(c);
+  try{
+    const result=await callAI(request);
+    if(chat!==c)return;
+    if(typeof result.text!=='string'||!result.text.trim())throw Error('OpenAI returned no text.');
+    c.history.push({role:'user',content:prompt},{role:'assistant',content:result.text});
+    c.draft='';c.feedback=result.incomplete?'The reply reached its length limit. Ask a follow-up to continue.':'Reply received.';
+    if(currentPage==='AI'&&$('aiInput'))$('aiInput').value='';
+  }catch(err){
+    if(chat!==c)return;
+    if(err.notReady){c.ready=false;c.availability='OpenAI API key required'}
+    c.feedback=[401,403].includes(err.code)?'Your account cannot use in-app replies.':err.message||'Could not send. Your question is still here.';
+  }finally{c.waiting=false;if(chat===c)paintChat(c)}
+}
+
 function openSearch(){if(!session||searchOpen)return;searchOpen=true;const d=document.createElement('div');d.className='palette';d.id='searchOverlay';d.innerHTML=`<div class="palettebox"><input id="searchInput" autofocus placeholder="Search or run a command…"><div class="palette-results" id="searchResults"></div></div>`;document.body.appendChild(d);d.onclick=e=>{if(e.target===d)closeSearch()};document.getElementById('searchInput').oninput=e=>search(e.target.value);search('');$('searchInput').focus()}function closeSearch(){document.getElementById('searchOverlay')?.remove();searchOpen=false}
 function search(q){const r=document.getElementById('searchResults');const term=q.toLowerCase().trim(),rows=[];[...nav,["Settings"],["Admin"]].forEach(([n])=>{if(!term||n.toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="nav" data-page="${n}"><b>Open ${n}</b><span>Navigation</span></div>`)});[['New Project','newproject'],['New Task','newtask'],['New Note','newnote'],['New Event','newevent']].forEach(([n,c])=>{if(!term||n.toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="${c}"><b>${n}</b><span>Command</span></div>`)});state.projects.filter(p=>p.name.toLowerCase().includes(term)).slice(0,8).forEach(p=>rows.push(`<div class="palrow" data-cmd="project" data-id="${p.id}"><b>${esc(p.name)}</b><span>Project</span></div>`));r.innerHTML=rows.slice(0,20).join('')||'<div style="padding:14px;color:var(--muted)">No matches.</div>'}
 document.addEventListener('click',e=>{const row=e.target.closest('.palrow');if(!row)return;const c=row.dataset.cmd;if(c==='nav')show(row.dataset.page);else if(c==='newproject')newProject();else if(c==='newtask')newTask();else if(c==='newnote')newNote();else if(c==='newevent')newEvent();else if(c==='project')openProject(row.dataset.id);closeSearch()});document.addEventListener('keydown',e=>{if(!session||$('editDialog')?.open||busy)return;if(e.key==='Escape'){closeSearch();closeProjectModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$("projectModal"))openSearch()}});
@@ -1163,18 +1383,6 @@ $('notify').onclick=()=>{
   if(!rows.length)notify('Latest activity',state.activity[0]?.[0]||'Nothing new.');
   else rows.forEach(r=>notify(r.title,r.items.map(i=>i.title).join(', ')));
 };
-function updateAIStatus(){
-  const el=$('aiStatus');if(el)el.textContent=cloud?.user&&cloud.config.aiFunctionId?'Configured':'Setup required';
-}
-async function generate(prompt,context){
-  if(!cloud?.config.aiFunctionId || !cloud?.user)throw Error('Sign in and configure your AI function first.');
-  const response=await cloud.functions.createExecution({functionId:cloud.config.aiFunctionId,body:JSON.stringify({prompt,context}),async:false});
-  let result;
-  try{result=JSON.parse(response.responseBody)}catch{throw Error('The function returned an unreadable response.')}
-  if(response.status==='failed'||response.responseStatusCode>=400||result.error || !result.text)
-    throw Error(result.error||'The AI function failed.');
-  return result.text;
-}
 
 window.ready=boot();
 

@@ -1,4 +1,4 @@
-# Nietzsche OS 2.3.0
+# Nietzsche OS 2.4.0
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
@@ -22,8 +22,14 @@ The status button opens Settings. **Cloud synced** means Appwrite confirmed the 
 
 If the cloud data has changed since the last read, an alert gives you the option to export both copies and choose which to keep. Avoid editing from multiple devices at the same time. The version check and update are separate requests.
 
+## Ask ChatGPT
+
+Open **AI** and write a question. Project names and progress, open tasks and due dates are optional. Both choices start off. Use **Preview what gets copied** to review the text. **Copy & open ChatGPT** puts it on the clipboard and opens [ChatGPT](https://chatgpt.com/) in another tab. Paste, review and send. This works without an API key. If copying is blocked, select and copy the preview manually.
+
+**Ask here** appears for the designated owner once the [Appwrite function](APPWRITE-SETUP.md#in-app-replies) is configured. This sends your question, selected details and up to three recent exchanges through Appwrite to the OpenAI API. Earlier answers may mention previously shared details. Choose **New chat** to start without that history. In-app chat history stays in tab memory and clears on reload or sign-out. Text copied to the clipboard and conversations in ChatGPT are separate.
+
 ## Running and testing
 
-No build step is needed. See [Appwrite setup](APPWRITE-SETUP.md) for hosting requirements. The included test suite runs with `node --test tests/workspace.test.cjs` on Node.js 24. It exercises the application code using simulated Appwrite responses, browser storage and DOM controls. No test account or credentials are required.
+No build step is needed. See [Appwrite setup](APPWRITE-SETUP.md) for hosting requirements. Run `node --test tests/workspace.test.cjs` on Node.js 24 and `python3 -B tests/test_ai.py` on Python 3.12. These offline tests simulate Appwrite, OpenAI, browser storage and DOM controls. No credentials are required.
 
-AI is optional. An administrator must configure an Appwrite function before it is available. File entries contain text or metadata. Reminders run inside the app.
+File entries contain text or metadata. Reminders run inside the app.

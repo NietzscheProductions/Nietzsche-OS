@@ -243,3 +243,72 @@ test('signed in notes, ledger, file contents, and reminders persist',async()=>{
   assert.equal(b.run('state.notes[0].body'),'Updated');assert.equal(b.run('state.transactions[0].cents'),-3205);
   assert.equal(b.run('state.files[0].text'),'first line');assert.equal(b.run('state.rules[0].title'),'Plan');
 });
+
+function execution(data,code=200){
+  return {status:'completed',responseStatusCode:code,responseBody:JSON.stringify(data)};
+}
+async function chatApp(ready=true,reply=()=>execution({text:'Next step'})){
+  const api=fake(), requests=[];
+  api.put({...okState('Studio'),tasks:[
+    {id:'t1',title:'Open item',done:false},{id:'t2',title:'Past item',done:true}
+  ]});
+  api.sdk.Functions.prototype.createExecution=async args=>{
+    assert.equal(args.functionId,'nietzsche-openai');
+    const body=JSON.parse(args.body);requests.push(body);
+    return body.action==='status'?execution({ready}):reply(body);
+  };
+  const a=await api.start();a.show('AI');await new Promise(setImmediate);
+  return {a,requests};
+}
+test('copying a prompt uses the selected fields only and requires no API key',async()=>{
+  const {a,requests}=await chatApp(false);
+  assert.equal(a.run("$('aiSend').hidden"),true);
+  assert.match(a.run('content.innerHTML'),/href="https:\/\/chatgpt.com\/" target="_blank" rel="noopener noreferrer"/);
+  let copied='';
+  a.navigator.clipboard={writeText:async text=>{copied=text}};
+  a.run("chat.draft='Plan my day'");
+  const event={preventDefault:()=>assert.fail('link should open')};
+  await a.copyForChatGPT(event);
+  assert.equal(copied,'Plan my day');
+  a.run('chat.tasks=true');await a.copyForChatGPT(event);
+  assert.match(copied,/Open item/);assert.doesNotMatch(copied,/Past item|Studio|Body/);
+  await a.sendAI();
+  assert.deepEqual(requests,[{action:'status'}]);
+});
+test('without clipboard access the user can select the preview manually',async()=>{
+  const {a}=await chatApp(false);
+  a.run("chat.draft='Try this'");
+  let stopped=false;await a.copyForChatGPT({preventDefault(){stopped=true}});
+  assert.ok(stopped);assert.equal(a.run("$('aiPreview').open"),true);
+  assert.equal(a.run("$('copyPreview').value"),'Try this');
+});
+test('in-app replies share only chosen context and at most three previous exchanges',async()=>{
+  const {a,requests}=await chatApp();
+  a.run("chat.draft='Hello'");await a.sendAI();
+  assert.deepEqual(requests[1],{prompt:'Hello',history:[],context:''});
+  a.run("chat.projects=true;chat.draft='Progress'");await a.sendAI();
+  assert.match(requests[2].context,/Studio/);assert.doesNotMatch(requests[2].context,/Open item|Body/);
+  for(const draft of ['A','B','C']){
+    a.run('chat.projects=false;chat.draft='+JSON.stringify(draft));await a.sendAI();
+  }
+  assert.equal(requests[5].history.length,6);
+  assert.equal(requests[5].history[0].content,'Progress');
+  assert.doesNotMatch(JSON.stringify(requests[5]),/Studio|Hello|Body/);
+  a.openAIChat();assert.equal(a.run('chat.history.length'),0);
+});
+test('failed in-app requests preserve the unsent draft',async()=>{
+  const {a}=await chatApp(true,()=>execution({error:'Try later'},429));
+  a.run("chat.draft='Important question'");await a.sendAI();
+  assert.equal(a.run('chat.draft'),'Important question');assert.equal(a.run('chat.feedback'),'Try later');
+  assert.equal(a.run('chat.waiting'),false);assert.equal(a.run('chat.history.length'),0);
+});
+test('late replies after sign-out cannot enter another account',async()=>{
+  let resolve;
+  const {a}=await chatApp(true,()=>new Promise(r=>resolve=r));
+  a.run("chat.draft='Private question'");const sending=a.sendAI();
+  await a.signOut();assert.equal(a.run('chat'),null);
+  await verify(a,second.email,'123456');a.show('AI');
+  resolve(execution({text:'Private reply'}));await sending;
+  assert.equal(a.run('chat.history.length'),0);assert.equal(a.run('chat.draft'),'');
+  assert.doesNotMatch(a.run("$('aiMessages').innerHTML"),/Private/);
+});

@@ -17,12 +17,21 @@ GitHub Pages serves the browser app. The existing site uses Appwrite for email c
 4. Sign in using an address you control. A new workspace row is created on the first edit. Its ID and owner field match the authenticated user ID. The app sets read and update permissions for that owner. Check that another account starts with a separate workspace before using real data.
 5. The app stores a random browser-draft key in the owner's Appwrite preferences under `nietzscheDraftKeyV1`. Preserve that preference when updating account settings. Losing the key makes pending drafts and local recovery snapshots unreadable. Protect Appwrite administrative access.
 
-## Optional AI
+## In-app replies
 
-Configure the Python function at `functions/ai/main.py` with restricted execution permissions. Set `GEMINI_API_KEY` in the function environment and optionally set `GEMINI_MODEL`. Enter its public function ID in the site configuration and deploy the updated HTML. Sending a message shares the prompt, project names, progress, open task titles and counts with that function and the configured AI provider.
+**Copy & open ChatGPT** works without this setup. **Ask here** uses the OpenAI Responses API, billed separately from ChatGPT. Only the designated verified account can use the function.
+
+1. In Appwrite Functions, use `nietzsche-openai` with Python 3.12, entrypoint `main.py` and a 30-second timeout. Deploy the contents of `functions/ai` with `main.py` at the archive root. It uses only the Python standard library. The function ID must match `config.aiFunctionId` in `index.html`.
+2. Grant execute access only to the individual owner's Appwrite user ID. Leave API scopes empty and turn off execution logging. Do not allow public execution.
+3. In the function's **Settings → Environment variables**, set `NIETZSCHE_OWNER_ID` to that same user ID. Add [an OpenAI project key](https://platform.openai.com/api-keys) as `OPENAI_API_KEY`. Mark both variables **Secret**. Keep keys out of the browser and repository. Optional `OPENAI_MODEL` defaults to `gpt-5.4-mini`.
+4. Redeploy the function after changing variables. Sign in as the owner and select **AI → Check**. This checks configuration without contacting OpenAI. Use **Ask here** for a real request, which uses API credits.
+
+The function verifies the signed-in user with Appwrite before sending a request to OpenAI. It accepts the prompt, optional workspace excerpt and up to three recent exchanges. It sends `store: false`. See the [OpenAI data controls](https://platform.openai.com/docs/guides/your-data) for retention details.
 
 ## Reference
 
 - [Email OTP](https://appwrite.io/docs/products/auth/email-otp)
 - [Session management](https://appwrite.io/docs/products/auth/security)
 - [TablesDB permissions](https://appwrite.io/docs/products/databases/tablesdb/permissions)
+- [Appwrite function variables](https://appwrite.io/docs/products/functions/environment-variables)
+- [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses/create)
