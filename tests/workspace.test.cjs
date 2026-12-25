@@ -370,3 +370,79 @@ test('model preferences in imported backups cannot inject markup or unknown rout
   const a=await api.start();a.show('AI');
   assert.equal(a.run('chat.model'),'meta-llama/llama-3.3-70b-instruct');
 });
+
+async function connectionApp({confirmSave=true,permitted=true}={}){
+  const api=fake(),seen=[];
+  const pair=require('node:crypto').generateKeyPairSync('rsa',{modulusLength:2048});
+  const publicKey=pair.publicKey.export({type:'spki',format:'der'}).toString('base64');
+  api.sdk.Functions.prototype.createExecution=async args=>{
+    const body=JSON.parse(args.body);seen.push(body);
+    if(body.action==='status')return execution({configured:[],canManage:permitted,publicKey});
+    if(body.action==='saveKey')return execution({provider:body.provider,saved:confirmSave});
+    if(body.action==='disconnect')return execution({provider:body.provider,saved:false});
+    return execution({text:'Hi',provider:body.provider,requestedModel:body.model});
+  };
+  const a=await api.start();a.show('AI');await new Promise(setImmediate);
+  return {a,seen,pair,api};
+}
+test('key setup sends ciphertext and keeps the workspace, chat and storage free of key text',async()=>{
+  const {a,seen,pair,api}=await connectionApp();
+  const input=a.document.getElementById('providerKey'),value='example-user-secret-1234';
+  a.run("chat.draft='My question'");input.value=value;
+  await a.updateConnection('saveKey');
+  assert.equal(input.value,'');assert.equal(seen.length,2);
+  assert.deepEqual(Object.keys(seen[1]).sort(),['action','provider','sealed']);
+  assert.equal(seen[1].provider,'openai');
+  const actual=require('node:crypto').privateDecrypt({key:pair.privateKey,oaepHash:'sha256',
+    oaepLabel:Buffer.from('Nietzsche AI|a|openai')},Buffer.from(seen[1].sealed,'base64'));
+  assert.equal(actual.toString(),value);
+  assert.equal(a.run('chat.draft'),'My question');
+  assert.equal(a.run("$('aiSend').hidden"),false);
+  await a.sendAI();
+  assert.equal(a.run('chat.history.length'),2);
+  assert.ok(!JSON.stringify(seen).includes(value));
+  assert.ok(!a.run('JSON.stringify([state,chat])').includes(value));
+  assert.ok(!JSON.stringify([...api.store.data]).includes(value));
+  assert.ok(!api.rows.get('a').state.includes(value));
+});
+test('wrong provider, malformed input and non-owner sessions cannot submit keys',async()=>{
+  const {a,seen}=await connectionApp();
+  for(const key of ['tiny','a key with spaces','https://example.org/','sk-or-sample-value']){
+    a.document.getElementById('providerKey').value=key;
+    await a.updateConnection('saveKey');
+    assert.equal(a.run('chat.keyError'),true);
+  }
+  assert.equal(seen.length,1);
+  const other=await connectionApp({permitted:false});
+  assert.equal(other.a.run("$('aiSetup').hidden"),true);
+  other.a.document.getElementById('providerKey').value='never-sent-value';
+  await other.a.updateConnection('saveKey');assert.equal(other.seen.length,1);
+});
+test('unconfirmed changes never enable Send',async()=>{
+  const {a}=await connectionApp({confirmSave:false});
+  a.document.getElementById('providerKey').value='sample-value-only';
+  await a.updateConnection('saveKey');
+  assert.equal(a.run('chat.keyError'),true);
+  assert.equal(a.run("$('aiSend').hidden"),true);
+  assert.equal(a.run("$('providerKey').value"),'');
+});
+test('disconnect and replacement require confirmation and affect only the selected provider',async()=>{
+  const {a,seen}=await connectionApp();
+  a.document.getElementById('providerKey').value='sample-value-only';await a.updateConnection('saveKey');
+  a.confirm=()=>false;
+  a.editConnection(true);a.document.getElementById('providerKey').value='second-sample-value';
+  await a.updateConnection('saveKey');a.editConnection(false);await a.updateConnection('disconnect');
+  assert.equal(seen.length,2);assert.equal(a.run("$('aiSend').hidden"),false);
+  a.confirm=()=>true;await a.updateConnection('disconnect');
+  assert.deepEqual(seen[2],{provider:'openai',action:'disconnect',confirm:true});
+  assert.equal(a.run("$('aiSend').hidden"),true);
+});
+test('late encryption after sign-out sends no connection request',async()=>{
+  const {a,seen}=await connectionApp();
+  let finish;
+  a.sealConnection=()=>new Promise(resolve=>finish=resolve);
+  a.document.getElementById('providerKey').value='private-sample-value';
+  const pending=a.updateConnection('saveKey');
+  await a.signOut();finish('discard');await pending;
+  assert.equal(seen.length,1);assert.equal(a.run("chat"),null);
+});

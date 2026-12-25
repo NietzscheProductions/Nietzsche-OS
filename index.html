@@ -191,7 +191,7 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.5.0'}
+.brand:after{content:'V2.6.0'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -238,9 +238,20 @@ button.metric{color:inherit;text-align:left}
 #aiStatus:before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#e3bb70}
 #aiStatus[data-active=true]:before{background:#4acba8}
 #aiSetup,#routerEntry{margin-top:12px;font-size:13px;color:#bac6d5;line-height:1.5}
-#aiSetup summary{cursor:pointer;color:#f1ce89;font-weight:600}
-#aiSetup li+li{margin-top:7px}#aiSetup ol{padding-left:17px}
-#aiSetup code{color:#fff;overflow-wrap:anywhere}
+.keyLine{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;font-size:12px;color:#a9b7c8}
+.keyLine label{color:#e4edf6;font-size:13px;font-weight:600}
+.keyLine a{text-decoration:none;font-weight:600}
+.keyLine a:hover{text-decoration:underline}
+.keyRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:7px 0 8px}
+#providerKey{margin:0;cursor:text;font-size:16px}
+#providerKey::placeholder{font-size:13px;color:#a1adbb}
+#keySave{padding:9px 13px;font-size:13px;border-color:#eac47e;background:linear-gradient(#f4d391,#deb369);color:#21190e;font-weight:650}
+#aiSetup .textlink{margin:0;padding:4px}
+#keyNotice{margin:8px 0 0;color:#84dbc6}
+#keyNotice[data-error=true]{color:#ffb59f}
+#aiSetup button:disabled{opacity:.6;cursor:wait}
+@media(max-width:360px){.keyRow{grid-template-columns:minmax(0,1fr)}}
+
 #aiSetup a,#routerEntry a{color:#f1ce89}
 #routerEntry .actions{margin-top:9px;gap:8px}
 .aiQuestion{font-size:16px;font-weight:600;color:#e7edf5}
@@ -1255,13 +1266,15 @@ function blankChat(){
   const provider=providerById(saved?.provider)||aiProviders[0];
   const model=hasModel(provider,saved?.model)?saved.model:firstModel(provider);
   return {provider,model,threads:new Map(),draft:'',projects:false,tasks:false,history:[],
+    saved:[],managed:[],canManage:false,publicKey:'',keyEdit:false,keyBusy:false,keyNotice:'',keyError:false,
     configured:[],status:'checking',waiting:false,feedback:'',check:0};
 }
 function switchModel(provider,id){
   const c=chat,p=providerById(provider);
-  if(!session||!c||c.waiting||!p||!hasModel(p,id))return;
+  if(!session||!c||c.waiting||c.keyBusy||!p||!hasModel(p,id))return;
   if(p===c.provider&&id===c.model){ai(false);return}
   c.threads.set(c.provider.id+'|'+c.model,c.history);
+  c.keyEdit=false;c.keyNotice='';c.keyError=false;
   c.provider=p;c.model=id;c.history=c.threads.get(p.id+'|'+id)||[];
   c.projects=false;c.tasks=false;c.feedback='';
   state.aiChoice={provider:p.id,model:id};save();
@@ -1272,7 +1285,7 @@ function chooseProvider(id){
   if(p)switchModel(id,firstModel(p));
 }
 function chooseModel(id){
-  if(!chat||chat.waiting)return;
+  if(!chat||chat.waiting||chat.keyBusy)return;
   if(id==='other'&&chat.provider.id==='openrouter'){
     chat.editing=true;refreshComposer(chat);$('routerEntry').hidden=false;$('routerInput').focus();
     return;
@@ -1280,7 +1293,7 @@ function chooseModel(id){
   switchModel(chat.provider.id,id);
 }
 function applyRouterModel(){
-  if(!chat||chat.provider.id!=='openrouter'||chat.waiting)return;
+  if(!chat||chat.provider.id!=='openrouter'||chat.waiting||chat.keyBusy)return;
   const id=$('routerInput').value.trim();
   if(!validRouterModel(id)){
     $('routerHint').textContent='Use a model ID like meta-llama/llama-3.3-70b-instruct.';
@@ -1296,7 +1309,7 @@ function optionsFor(c){
 }
 function newAIChat(){
   const c=chat;
-  if(!session||!c||c.waiting)return;
+  if(!session||!c||c.waiting||c.keyBusy)return;
   if((c.draft.trim()||c.history.length)&&!confirm('Start a new chat for this model? This will clear its conversation and the current draft.'))return;
   c.threads.delete(c.provider.id+'|'+c.model);
   c.history=[];c.draft='';c.projects=false;c.tasks=false;c.feedback='';ai(false);$('aiInput')?.focus();
@@ -1307,14 +1320,105 @@ function aiLink(href,label){
 }
 function connectionHelp(p){
   if(!p.key)return '<p class="subtle">This service opens in a separate tab. Choose a model there.</p>';
-  const settings='https://cloud.appwrite.io/console/project-'+config.endpoint.split('://')[1].split('.')[0]+'-'+config.projectId+'/functions/function-'+config.aiFunctionId+'/settings';
-  return `<details id="aiSetup"><summary id="aiSetupTitle">Connect ${esc(p.name)}</summary>
-    <ol><li>Get a key from ${aiLink(p.console,p.name)}. API usage may cost money.</li>
-    <li>In ${aiLink(settings,'Appwrite settings')}, add <code>${p.key}</code> under <b>Environment variables</b>. Mark it <b>Secret</b> and enter the key there.</li>
-    <li>Redeploy the function. Return here and click <b>Check</b>.</li></ol>
-    <p>Keep API keys out of prompts and workspace files.</p>
-    ${p.id==='openrouter'?'<p>One OpenRouter key can access different model families. OpenRouter routes your prompt to a host for the selected model.</p>':'<button class="textlink" onclick="chooseProvider(\'openrouter\')">Use one key for multiple model families →</button>'}</details>`;
+  return `<div id="aiSetup" hidden>
+    <div id="keyEntry">
+      <div class="keyLine"><label for="providerKey">${esc(p.name)} API key</label>${aiLink(p.console,'Get key')}</div>
+      <div class="keyRow"><input id="providerKey" type="password" class="select" placeholder="Paste API key" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore>
+      <button id="keySave" class="primary" onclick="updateConnection('saveKey')">Save key</button></div>
+      <div class="keyLine"><span>Encrypted and saved to your account.</span>
+        <button id="keyCancel" class="textlink" onclick="editConnection(false)" hidden>Cancel</button></div>
+    </div>
+    <div id="keyManage" class="actions" hidden>
+      <button id="keyChange" class="iconbtn" onclick="editConnection(true)">Replace key</button>
+      <button id="keyRemove" class="textlink" onclick="updateConnection('disconnect')">Disconnect</button>
+    </div>
+    <p id="keyNotice" role="status" hidden></p>
+  </div>`;
 }
+function paintConnection(c){
+  const p=c.provider;
+  if(!p.key)return;
+  const ready=aiReady(c),saved=c.saved.includes(p.id),managed=c.managed.includes(p.id);
+  const canSave=c.status==='ok'&&c.canManage&&!managed&&!!c.publicKey;
+  const busy=c.keyBusy||c.waiting;
+  $('aiSetup').hidden=!canSave;
+  $('keyEntry').hidden=saved&&!c.keyEdit;
+  $('keyManage').hidden=!saved||c.keyEdit;
+  $('keyCancel').hidden=!saved;
+  for(const id of ['keyChange','keyRemove','keyCancel','providerKey','keySave'])$(id).disabled=busy;
+  $('keySave').textContent=c.keyBusy?'Working…':saved?'Replace':'Save key';
+  $('keyNotice').hidden=!c.keyNotice;
+  $('keyNotice').textContent=c.keyNotice;
+  $('keyNotice').dataset.error=String(c.keyError);
+  const status=({checking:'Checking connection…',error:'Connection unavailable. Press Check to retry.',restricted:'In-app replies are owner only'})[c.status];
+  $('aiStatus').textContent=status||(ready?(saved?'Key saved for '+p.name:'API key configured'):
+    canSave?'Add a key for in-app replies':'Key setup unavailable. Press Check to retry.');
+  $('aiStatus').dataset.active=String(ready);
+}
+function editConnection(show){
+  if(!chat||chat.keyBusy||chat.waiting)return;
+  chat.keyEdit=show;chat.keyNotice='';chat.keyError=false;
+  $('providerKey').value='';paintConnection(chat);
+  if(show)$('providerKey').focus();
+}
+function keyFormatError(id,value){
+  if(!/^[!-~]{12,440}$/.test(value)||/^https?:/i.test(value))return 'Paste the full API key, without a URL, quotes or spaces.';
+  const known={'sk-or-':'openrouter','sk-ant-':'anthropic','sk-proj-':'openai','sk-svcacct-':'openai','gsk_':'groq','pplx-':'perplexity','AIza':'google','xai-':'xai'};
+  for(const [prefix,expected] of Object.entries(known)){
+    if(value.startsWith(prefix)&&expected!==id)return 'This looks like a '+providerById(expected).name+' key. Change the provider first.';
+  }
+  return '';
+}
+async function sealConnection(publicKey,owner,provider,value){
+  const format={name:'RSA-OAEP',hash:'SHA-256'};
+  const key=await crypto.subtle.importKey('spki',decode64(publicKey),format,false,['encrypt']);
+  const label=new TextEncoder().encode('Nietzsche AI|'+owner+'|'+provider);
+  const bytes=new TextEncoder().encode(value);
+  try{
+    const sealed=await crypto.subtle.encrypt({name:'RSA-OAEP',label},key,bytes);
+    return encode64(new Uint8Array(sealed));
+  }finally{bytes.fill(0)}
+}
+async function updateConnection(action){
+  const c=chat,p=c?.provider;
+  if(!session||!cloud?.user||!p?.key||c.waiting||c.keyBusy||c.status!=='ok'||!c.canManage||
+     !c.publicKey||c.managed.includes(p.id)||!['saveKey','disconnect'].includes(action))return;
+  const saving=action==='saveKey',saved=c.saved.includes(p.id),input=$('providerKey');
+  if(!saving&&(!saved||!confirm('Disconnect '+p.name+' and remove its saved key from Nietzsche OS? The key will still exist at '+p.name+'.')))return;
+  if(saving){
+    const problem=keyFormatError(p.id,input.value.trim());
+    if(problem){c.keyNotice=problem;c.keyError=true;paintConnection(c);input.focus();return}
+    if(saved&&!confirm('Replace the saved '+p.name+' API key for your account?'))return;
+  }
+  c.keyBusy=true;c.keyNotice='';c.keyError=false;++c.check;refreshComposer(c);
+  try{
+    const payload={action,provider:p.id};
+    if(saving){
+      const encrypted=sealConnection(c.publicKey,cloud.user.$id,p.id,input.value.trim());
+      input.value='';
+      payload.sealed=await encrypted;
+    }else payload.confirm=true;
+    if(!session||chat!==c||p!==c.provider)return;
+    const result=await callAI(payload);
+    if(chat!==c||p!==c.provider)return;
+    if(result.provider!==p.id||result.saved!==saving)throw Error('Unconfirmed change');
+    for(const list of ['saved','configured']){
+      c[list]=c[list].filter(id=>id!==p.id);
+      if(saving)c[list].push(p.id);
+    }
+    c.keyEdit=false;c.feedback='';
+    c.keyNotice=saving?'Send a message to test your key. API charges may apply.':'Disconnected. The key was removed from Nietzsche OS.';
+  }catch(err){
+    if(chat!==c)return;
+    c.keyError=true;
+    if([401,403].includes(err.code))c.status='restricted';
+    c.keyNotice=err.keyStatus===400?'Check the provider and paste the full key again.':'Could not confirm the change. Press Check to refresh, then try again.';
+  }finally{
+    c.keyBusy=false;
+    if(chat===c)refreshComposer(c);
+  }
+}
+
 const suggestions=[
   'Help me decide what to work on today.',
   'Turn my open tasks into a realistic plan for this week.',
@@ -1407,6 +1511,10 @@ function ai(check=true){
       </div>
     </section>
   </div>`;
+  if(p.key){
+    $('providerKey').value='';
+    $('providerKey').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();updateConnection('saveKey')}};
+  }
   $('aiInput').value=c.draft;
   $('aiInput').oninput=()=>{c.draft=$('aiInput').value;c.feedback='';refreshComposer(c)};
   for(const [id,key] of [['aiProjects','projects'],['aiTasks','tasks']]){
@@ -1422,20 +1530,14 @@ function refreshComposer(c){
   $('copyPreview').value=promptToCopy(c);
   $('aiFeedback').textContent=c.feedback||(ready?'Send to '+p.name+' using '+chosenModel(c)+'. API charges may apply.':webOnly?'Paste and send on '+p.app+'.':copyHint);
   $('aiMode').textContent=ready?'In app':'Web';
-  $('aiStatus').textContent=({checking:'Checking connection…',error:'Could not check connection',restricted:'In-app replies are owner only'})[c.status]||
-    (ready?'API key configured':'API key required for in-app replies');
-  $('aiStatus').dataset.active=String(ready);
-  if(p.key){
-    $('aiSetup').hidden=c.status==='restricted';
-    $('aiSetupTitle').textContent=(ready?'Manage ':'Connect ')+p.name;
-  }
+  paintConnection(c);
   $('aiExplain').textContent=ready?'Send includes up to three recent exchanges with this model. In-app chat history clears on reload or sign-out.':'The copied text stays on your clipboard until you replace it.';
   $('copyOpen').className=ready?'secondary':'primary';
   $('aiSend').hidden=!ready;
-  $('aiSend').disabled=c.waiting||c.editing||!c.draft.trim();
+  $('aiSend').disabled=c.waiting||c.keyBusy||c.editing||!c.draft.trim();
   $('aiSend').textContent=c.waiting?'Waiting…':'Send';
-  for(const id of ['aiInput','aiProvider','aiProjects','aiTasks','aiNew','aiCheck'])$(id).disabled=c.waiting;
-  $('aiModel').disabled=c.waiting||webOnly;
+  for(const id of ['aiInput','aiProvider','aiProjects','aiTasks','aiNew','aiCheck'])$(id).disabled=c.waiting||c.keyBusy;
+  $('aiModel').disabled=c.waiting||c.keyBusy||webOnly;
   $('aiIdeas').hidden=!!c.history.length||c.waiting;
 }
 function paintChat(c){
@@ -1482,20 +1584,26 @@ async function callAI(payload){
   try{data=JSON.parse(result.responseBody)}catch{throw Error('The in-app service returned no reply.')}
   if(result.status==='failed'||result.responseStatusCode>=400||data.error){
     const error=Error(data.error||'The in-app service is unavailable.');
-    error.notReady=data.ready===false;
+    error.notReady=data.ready===false;error.code=result.responseStatusCode;error.keyStatus=error.code;error.keyRejected=data.keyRejected===true;
     throw error;
   }
   return data;
 }
 async function checkAI(c){
-  if(!session||!c||c.waiting)return;
+  if(!session||!c||c.waiting||c.keyBusy)return;
   const check=++c.check;
-  c.status='checking';refreshComposer(c);
+  c.status='checking';c.keyNotice='';c.keyEdit=false;
+  if(c.provider.key&&$('providerKey'))$('providerKey').value='';
+  refreshComposer(c);
   try{
     const status=await callAI({action:'status'});
     if(chat!==c||c.check!==check)return;
     if(!Array.isArray(status.configured))throw Error('Provider status unavailable.');
     c.configured=status.configured.filter(id=>providerById(id)?.key);
+    c.saved=Array.isArray(status.saved)?status.saved.filter(id=>c.configured.includes(id)):[];
+    c.managed=Array.isArray(status.managed)?status.managed.filter(id=>c.configured.includes(id)):[];
+    c.publicKey=typeof status.publicKey==='string'?status.publicKey:'';
+    c.canManage=status.canManage===true;
     c.status='ok';
   }catch(err){
     if(chat!==c||c.check!==check)return;
@@ -1505,10 +1613,10 @@ async function checkAI(c){
 }
 async function sendAI(){
   const c=chat;
-  if(!session||!c||!aiReady(c)||c.waiting||!c.draft.trim()||c.editing)return;
+  if(!session||!c||!aiReady(c)||c.keyBusy||c.waiting||!c.draft.trim()||c.editing)return;
   const prompt=c.draft.trim(),p=c.provider;
   const request={provider:p.id,model:c.model,prompt,history:recentTurns(c),context:workspaceExcerpt(c)};
-  c.waiting=true;c.feedback='Sending to '+p.name+'…';paintChat(c);
+  c.keyNotice='';c.waiting=true;c.feedback='Sending to '+p.name+'…';paintChat(c);
   try{
     const result=await callAI(request);
     if(chat!==c)return;
@@ -1519,7 +1627,12 @@ async function sendAI(){
     if(currentPage==='AI'&&$('aiInput'))$('aiInput').value='';
   }catch(err){
     if(chat!==c)return;
-    if(err.notReady)c.configured=c.configured.filter(id=>id!==p.id);
+    if(err.notReady){
+      c.configured=c.configured.filter(id=>id!==p.id);c.saved=c.saved.filter(id=>id!==p.id);
+    }
+    if(err.keyRejected&&c.saved.includes(p.id)){
+      c.keyEdit=true;c.keyError=true;c.keyNotice='Replace this key to try again.';
+    }
     if([401,403].includes(err.code))c.status='restricted';
     c.feedback=c.status==='restricted'?'Your account cannot use in-app replies.':err.message||'Could not send. Your question is still here.';
   }finally{c.waiting=false;if(chat===c)paintChat(c)}

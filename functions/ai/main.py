@@ -1,4 +1,6 @@
 """Appwrite Python Function for Nietzsche OS. Provider credentials stay on the server."""
+import base64
+from functools import lru_cache
 import json
 import os
 import re
@@ -162,6 +164,75 @@ class NoRedirects(urllib.request.HTTPRedirectHandler):
 send = urllib.request.build_opener(NoRedirects()).open
 
 
+# The private key stays in an Appwrite secret. Each ciphertext is bound to
+# one owner and provider. Only opaque ciphertext enters the execution body.
+CONNECTIONS = "/tablesdb/6a9b127e003933fd43c1/tables/ai_connections/rows"
+KEY_SETTING = "NIETZSCHE_KEY_PRIVATE"
+PREFIXES = {"sk-or-": "openrouter", "sk-ant-": "anthropic", "sk-proj-": "openai",
+            "sk-svcacct-": "openai", "gsk_": "groq", "pplx-": "perplexity",
+            "AIza": "google", "xai-": "xai"}
+
+
+@lru_cache(maxsize=1)
+def private_key():
+    from cryptography.hazmat.primitives import serialization
+    der = base64.b64decode(os.environ[KEY_SETTING].strip(), validate=True)
+    return serialization.load_der_private_key(der, password=None)
+
+
+def public_key():
+    from cryptography.hazmat.primitives import serialization
+    data = private_key().public_key().public_bytes(
+        serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    return base64.b64encode(data).decode("ascii")
+
+
+def open_key(sealed, owner, provider):
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import padding
+    if not isinstance(sealed, str) or len(sealed) != 684:
+        raise ValueError("Invalid ciphertext.")
+    key = private_key().decrypt(
+        base64.b64decode(sealed, validate=True),
+        padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(),
+                     label=f"Nietzsche AI|{owner}|{provider}".encode())).decode("ascii")
+    if not re.fullmatch(r"[!-~]{12,440}", key) or key.startswith(("http:", "https:")):
+        raise ValueError("Invalid key format.")
+    for prefix, expected in PREFIXES.items():
+        if key.startswith(prefix) and provider != expected:
+            raise ValueError("Wrong provider.")
+    return key
+
+
+def connection_rows(headers, provider=None, sealed=None):
+    # A user JWT respects the table's owner-only permissions. There is no
+    # project API key and the function needs no database administration scopes.
+    endpoint = os.environ["APPWRITE_FUNCTION_API_ENDPOINT"].rstrip("/")
+    url = endpoint + CONNECTIONS
+    data = None
+    if provider is not None:
+        if provider not in PROVIDERS:
+            raise ValueError("Invalid provider.")
+        url += "/" + provider
+        data = json.dumps({"data": {"sealed": sealed}, "permissions": []}).encode()
+    request = urllib.request.Request(url, data=data, method="PUT" if data else "GET",
+        headers={"X-Appwrite-Project": os.environ["APPWRITE_FUNCTION_PROJECT_ID"],
+                 "X-Appwrite-JWT": headers["x-appwrite-user-jwt"], "Content-Type": "application/json"})
+    with send(request, timeout=4) as response:
+        result = json.load(response)
+    if provider is not None:
+        if result.get("$id") != provider or result.get("sealed") != sealed:
+            raise ValueError("Could not confirm the save.")
+        return
+    return {row["$id"]: row["sealed"] for row in result["rows"]
+            if row.get("$id") in PROVIDERS and row.get("sealed") not in (None, "", "-")}
+
+
+def environment_keys(owner):
+    return [name for name, config in PROVIDERS.items()
+            if owner and os.environ.get(config["key"], "").strip()]
+
+
 def main(context):
     respond = context.res.json
     try:
@@ -169,39 +240,92 @@ def main(context):
     except (TypeError, ValueError, AttributeError):
         return respond({"error": "Expected a JSON object."}, 400)
     owner = os.environ.get("NIETZSCHE_OWNER_ID", "").strip()
-    if body.get("action") == "status":
-        # Execution is restricted to the owner in Appwrite. No provider requests.
-        configured = [name for name, p in PROVIDERS.items()
-                      if owner and os.environ.get(p["key"], "").strip()]
+    headers = context.req.headers
+    action = body.get("action", "chat")
+    if action not in ("status", "chat", "saveKey", "disconnect"):
+        return respond({"error": "Unknown request."}, 400)
+    enabled = bool(owner and os.environ.get(KEY_SETTING, "").strip())
+    configured = environment_keys(owner)
+    if action == "status" and not enabled:
         return respond({"ready": "openai" in configured, "configured": configured}, 200)
+    if action == "status" and not headers.get("x-appwrite-user-jwt"):
+        # A console health check may verify the deployment, never read saved connections.
+        try:
+            return respond({"ready": False, "configured": [], "canManage": False,
+                            "encryptionAvailable": bool(public_key())}, 200)
+        except Exception:
+            return respond({"error": "Key storage unavailable."}, 503)
     try:
-        if not authorized(context.req.headers, owner):
-            return respond({"error": "Only the verified workspace owner can use in-app replies."}, 403)
+        if not authorized(headers, owner):
+            return respond({"error": "Only the verified owner can use in-app replies."}, 403)
     except Exception:
         return respond({"error": "Could not verify your session. Sign in again."}, 403)
+
+    if action in ("saveKey", "disconnect"):
+        provider = body.get("provider")
+        if not enabled or not isinstance(provider, str) or provider not in PROVIDERS:
+            return respond({"error": "Select an available API provider."}, 400)
+        if provider in configured:
+            return respond({"error": "This provider already has a server-managed key."}, 409)
+        if action == "saveKey":
+            sealed = body.get("sealed")
+            try:
+                open_key(sealed, owner, provider)
+            except Exception:
+                return respond({"error": "Check the provider and paste its full API key again."}, 400)
+        else:
+            if body.get("confirm") is not True:
+                return respond({"error": "Confirm disconnection first."}, 400)
+            sealed = "-"
+        try:
+            connection_rows(headers, provider, sealed)
+        except Exception:
+            return respond({"error": "Could not confirm the change. Check the connection again."}, 503)
+        return respond({"provider": provider, "saved": action == "saveKey"}, 200)
+
+    if action == "status":
+        try:
+            saved = list(connection_rows(headers))
+            public = public_key()
+        except Exception:
+            return respond({"error": "Could not load provider connections. Try again."}, 503)
+        names = list(dict.fromkeys(configured + saved))
+        return respond({"ready": "openai" in names, "configured": names, "saved": saved,
+                        "managed": configured, "canManage": True, "publicKey": public}, 200)
+
     try:
         provider, model = select_model(body)
         items = messages(body)
     except ValueError as exc:
         return respond({"error": str(exc)}, 400)
     key = os.environ.get(PROVIDERS[provider]["key"], "").strip()
+    if not key and enabled:
+        try:
+            sealed = connection_rows(headers).get(provider)
+        except Exception:
+            return respond({"error": "Could not load your connection. Please retry."}, 503)
+        if sealed:
+            try:
+                key = open_key(sealed, owner, provider)
+            except Exception:
+                return respond({"error": "Replace the saved API key to reconnect.", "keyRejected": True}, 409)
     if not key:
-        return respond({"error": "Connect this provider in Appwrite first.", "ready": False}, 503)
+        return respond({"error": "Save an API key for this provider first.", "ready": False}, 503)
     try:
         request = make_request(provider, model, key, items)
-        with send(request, timeout=20) as response:
+        with send(request, timeout=17) as response:
             data = json.load(response)
         text, incomplete = unpack(provider, data)
     except urllib.error.HTTPError as exc:
         message = {
             400: "The provider declined this request. Check the model or shorten your prompt.",
-            401: "The provider rejected its API key. Check the key in Appwrite.",
+            401: "The provider rejected this key. Replace it and try again.",
             402: "This provider needs additional credits.",
             403: "Your provider account cannot access that model.",
             404: "This model is unavailable. Try a different model.",
             429: "Provider limit reached. Check credits or retry later.",
         }.get(exc.code, "The provider could not complete the request. Please retry later.")
-        return respond({"error": message}, 429 if exc.code == 429 else 502)
+        return respond({"error": message, "keyRejected": exc.code == 401}, 429 if exc.code == 429 else 502)
     except (TimeoutError, urllib.error.URLError):
         return respond({"error": "Provider timed out. Try a shorter prompt."}, 504)
     except Exception:

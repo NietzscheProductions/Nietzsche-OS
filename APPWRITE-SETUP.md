@@ -23,12 +23,14 @@ GitHub Pages serves the browser app. The existing site uses Appwrite for email c
 
 ### Connect a provider
 
-1. In Nietzsche AI choose a provider, then expand **Connect**. The table below links to each provider's developer console. Create only the keys you plan to use. An OpenRouter key can access multiple model families.
-2. In Appwrite, select **Functions → Nietzsche AI → Settings → Environment variables**. Create the corresponding variable and mark it **Secret**. Enter the key there. Keep keys out of the site, repository, model picker, chat and workspace data.
-3. Redeploy the function. In Nietzsche AI select **Check**. It checks which keys are configured without calling a provider. A configured key can still be invalid, out of credits or lack model access.
-4. Pick a model and press **Send** to use the API. If a provider fails, the draft stays available. The app never retries with a different provider.
+1. Sign in as the verified owner. Open **Nietzsche AI** and choose a provider. **Get key** opens that provider's developer console.
+2. Paste the API key into the masked field and select **Save key**. No Appwrite console steps are needed on the existing site.
+3. **Key saved** confirms storage. Choose a model and send a message to test provider access. This may incur usage charges. The app never retries with a different provider.
+4. Use **Replace key** to change the credential. **Disconnect** asks for confirmation, then clears the saved value for that provider. Revoke keys at the provider if you no longer need them.
 
-| API provider | Appwrite secret | Presets |
+The **Check** button refreshes saved connections without calling any AI provider. Legacy keys set as Appwrite function secrets remain managed there. They take precedence and cannot be replaced through the site.
+
+| API provider | Optional server setting | Presets |
 | --- | --- | ---: |
 | [OpenAI](https://platform.openai.com/api-keys) | `OPENAI_API_KEY` | 6 |
 | [Anthropic](https://platform.claude.com/settings/keys) | `ANTHROPIC_API_KEY` | 4 |
@@ -44,10 +46,12 @@ OpenRouter also accepts additional text model IDs in `publisher/model` format, o
 
 ### Deploy the function for another installation
 
-1. Create an Appwrite function named **Nietzsche AI**. The existing ID `nietzsche-openai` is retained for compatibility. Match it to `config.aiFunctionId` in `index.html`. Use Python 3.12, entrypoint `main.py` and a 30-second timeout. Deploy both `main.py` and `providers.json` from `functions/ai` at the archive root. No packages are required.
-2. Grant execute access only to the individual owner's Appwrite user ID. Leave API scopes empty, disable execution logging and keep public execution off.
-3. Set `NIETZSCHE_OWNER_ID` as a secret with that same Appwrite user ID. Add the provider keys as described above, then redeploy. The function verifies the account and email status with Appwrite before calling a provider.
-4. If changing the preset list, keep `functions/ai/providers.json` and the embedded `aiProviders` array in `index.html` identical. Run the tests in the README. Provider endpoints and request formats are fixed in `main.py`. The browser cannot supply an endpoint or override a key.
+1. Create an Appwrite function named **Nietzsche AI** with ID `nietzsche-openai`. Match it to `config.aiFunctionId` in `index.html`. Use Python 3.12, entrypoint `main.py`, build command `pip install -r requirements.txt` and a 30-second timeout. Include `main.py`, `providers.json` and `requirements.txt` at the archive root.
+2. Restrict execution to the individual owner's Appwrite user ID, set that ID as the secret `NIETZSCHE_OWNER_ID`, leave API scopes empty and disable logging. The function verifies the caller's session and email before accessing the connection table or calling a provider.
+3. Create a separate `ai_connections` table with a required `sealed` varchar column of 1,024 characters. Turn row security off. Grant table-level create, read and update only to that same individual user. Grant no other permissions. Match `CONNECTIONS` in `main.py` to your database and table IDs. The function accesses rows with the signed-in owner's Appwrite JWT.
+4. Generate a 4096-bit RSA key pair in a trusted environment. Save the Base64-encoded PKCS#8 DER private key only as the function secret `NIETZSCHE_KEY_PRIVATE`. Redeploy after configuring these secrets. Treat this key as permanent for this installation. Losing or replacing it makes existing connections unreadable and requires re-entering provider keys.
+5. The browser uses Web Crypto with RSA-OAEP and SHA-256, binding each key to the owner and provider. Only ciphertext is stored in the dedicated table. The function decrypts a submitted key to check its format and later to make provider requests. The browser cannot retrieve saved plaintext through the app. Protect the Appwrite project and the account that publishes this site.
+6. Keep `functions/ai/providers.json` and the embedded `aiProviders` array in `index.html` identical when changing models. Run the tests in the README. The function sets all provider endpoints.
 
 ## Reference
 

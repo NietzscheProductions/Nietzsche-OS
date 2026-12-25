@@ -149,5 +149,125 @@ class FunctionTests(TestCase):
         self.assertIsNone(ai.NoRedirects().redirect_request(None, None, 302, "", {}, "https://example.org/"))
 
 
+class ConnectionTests(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import base64
+        from cryptography.hazmat.primitives import serialization as ser
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        private = rsa.generate_private_key(public_exponent=65537, key_size=4096)
+        cls.env_key = base64.b64encode(private.private_bytes(
+            ser.Encoding.DER, ser.PrivateFormat.PKCS8, ser.NoEncryption())).decode()
+        cls.user = {"$id": "owner", "status": True, "emailVerification": True}
+        cls.headers = {"x-appwrite-user-id": "owner", "x-appwrite-user-jwt": "session"}
+        cls.example = "test-provider-credential-1234"
+
+    def setUp(self):
+        env = patch.dict(os.environ, {
+            "NIETZSCHE_OWNER_ID": "owner", ai.KEY_SETTING: self.env_key,
+            "APPWRITE_FUNCTION_PROJECT_ID": "project",
+            "APPWRITE_FUNCTION_API_ENDPOINT": "https://test.example/v1",
+        }, clear=True)
+        env.start()
+        self.addCleanup(env.stop)
+        ai.private_key.cache_clear()
+        self.addCleanup(ai.private_key.cache_clear)
+        net = patch.object(ai, "send")
+        self.open = net.start()
+        self.addCleanup(net.stop)
+
+    def seal(self, key=None, provider="openrouter"):
+        import base64
+        from cryptography.hazmat.primitives import serialization, hashes
+        from cryptography.hazmat.primitives.asymmetric import padding
+        public = serialization.load_der_public_key(base64.b64decode(ai.public_key()))
+        ciphertext = public.encrypt((key or self.example).encode(), padding.OAEP(
+            mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(),
+            label=f"Nietzsche AI|owner|{provider}".encode()))
+        return base64.b64encode(ciphertext).decode()
+
+    def run_request(self, body, *responses, headers=None):
+        self.open.reset_mock()
+        self.open.side_effect = [response(r) if isinstance(r, dict) else r for r in responses]
+        return FunctionTests.execute(self, body, headers)
+
+    def test_encrypted_owner_store_and_retrieval(self):
+        token = self.seal()
+        row = {"$id": "openrouter", "sealed": token}
+        code, result = self.run_request({"action": "saveKey", "provider": "openrouter", "sealed": token},
+                                        self.user, row)
+        self.assertEqual((code, result), (200, {"saved": True, "provider": "openrouter"}))
+        write = self.open.call_args.args[0]
+        self.assertTrue(write.full_url.endswith("/tables/ai_connections/rows/openrouter"))
+        self.assertEqual(write.get_method(), "PUT")
+        self.assertEqual(write.get_header("X-appwrite-jwt"), "session")
+        self.assertEqual(json.loads(write.data), {"data": {"sealed": token}, "permissions": []})
+        self.assertNotIn(self.example, str(write.data))
+        code, status = self.run_request({"action": "status"}, self.user, {"rows": [row]})
+        self.assertEqual(code, 200)
+        self.assertTrue(status["canManage"])
+        self.assertEqual(status["saved"], ["openrouter"])
+        self.assertNotIn(self.example, str(status))
+        self.assertNotIn(token, str(status))
+        self.assertNotIn(self.env_key, str(status))
+        model = next(iter(ai.PROVIDERS["openrouter"]["models"]))
+        code, result = self.run_request({"provider": "openrouter", "model": model, "prompt": "Hi"},
+                                        self.user, {"rows": [row]},
+                                        {"choices": [{"message": {"content": "Hello"}}]})
+        self.assertEqual((code, result["text"]), (200, "Hello"))
+        req = self.open.call_args.args[0]
+        self.assertEqual(req.full_url, ai.ENDPOINTS["openrouter"])
+        self.assertEqual(req.get_header("Authorization"), "Bearer " + self.example)
+        self.assertIsNone(req.get_header("X-appwrite-jwt"))
+        self.assertNotIn(self.example, str(req.data))
+        self.assertNotIn(self.example, str(result))
+
+    def test_owner_access_required(self):
+        for action in ("saveKey", "disconnect", "chat"):
+            code, _ = self.run_request({"action": action, "provider": "openai"}, headers={})
+            self.assertEqual(code, 403)
+            self.open.assert_not_called()
+        code, _ = self.run_request({"action": "saveKey"}, dict(self.user, emailVerification=False))
+        self.assertEqual(code, 403)
+        self.assertEqual(self.open.call_count, 1)
+        code, status = self.run_request({"action": "status"}, headers={})
+        self.assertFalse(status["canManage"])
+        self.assertNotIn("publicKey", status)
+        self.open.assert_not_called()
+
+    def test_wrong_provider_invalid_key_and_invalid_binding(self):
+        for provider, value in [("google", self.seal()), ("meta", self.seal()), ("openrouter", "plaintext"),
+                                ("openrouter", self.seal("sk-ant-not-a-real-key")), ("openrouter", self.seal("two words here"))]:
+            code, result = self.run_request({"action": "saveKey", "provider": provider, "sealed": value}, self.user)
+            self.assertEqual(code, 400)
+            self.assertEqual(self.open.call_count, 1)
+            self.assertNotIn(value, str(result))
+
+    def test_failed_saves_are_reported_and_no_secret_is_echoed(self):
+        body = {"action": "saveKey", "provider": "openrouter", "sealed": self.seal()}
+        for failure in [TimeoutError(self.example), {"$id": "openrouter", "sealed": "unexpected"}]:
+            code, result = self.run_request(body, self.user, failure)
+            self.assertEqual(code, 503)
+            self.assertNotIn(self.example, str(result))
+            self.assertNotIn(body["sealed"], str(result))
+
+    def test_disconnect_requires_confirmation_and_only_affects_selected_provider(self):
+        body = {"action": "disconnect", "provider": "openrouter"}
+        self.assertEqual(self.run_request(body, self.user)[0], 400)
+        code, result = self.run_request(dict(body, confirm=True), self.user, {"$id": "openrouter", "sealed": "-"})
+        self.assertEqual((code, result["saved"]), (200, False))
+        code, state = self.run_request({"action": "status"}, self.user,
+                                       {"rows": [{"$id": "openrouter", "sealed": "-"},
+                                                 {"$id": "openai", "sealed": self.seal(provider="openai")}]})
+        self.assertEqual(state["configured"], ["openai"])
+
+    def test_server_managed_keys_are_preserved(self):
+        os.environ["OPENAI_API_KEY"] = "configured"
+        for action in ("saveKey", "disconnect"):
+            code, _ = self.run_request({"action": action, "provider": "openai", "confirm": True}, self.user)
+            self.assertEqual(code, 409)
+            self.assertEqual(self.open.call_count, 1)
+
+
 if __name__ == "__main__":
     main()

@@ -1,4 +1,4 @@
-# Nietzsche OS 2.5.0
+# Nietzsche OS 2.6.0
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
@@ -24,7 +24,11 @@ If the cloud data has changed since the last read, an alert gives you the option
 
 ## Nietzsche AI
 
-Open **Nietzsche AI** and pick a **Provider** and **Model**. The selected model appears below Nietzsche AI. Your selection syncs with your workspace. Switch back to a model to resume its conversation in the same tab. Each provider and model combination has separate history. Switching preserves the question you are typing and unchecks workspace details.
+Open **Nietzsche AI** and choose a **Provider**. Sign in with the verified owner account to connect an API. Click **Get key** to open your provider, paste the key into the masked **API key** field and click **Save key**. Choose a **Model** and press **Send** to test it. No deployment is needed to add keys to the existing site.
+
+Your browser encrypts the key before sending it to Appwrite. The key is stored separately from workspace data and backups. **Replace key** and **Disconnect** are available beside a saved connection. Use the provider's own console to revoke a credential. Keep keys out of chat prompts.
+
+The selected model appears below Nietzsche AI. Your selection syncs with your workspace. Switch back to a model to resume its conversation in the same tab. Each provider and model combination has separate history. Switching preserves the question you are typing and unchecks workspace details.
 
 - **Copy & open** copies your prompt and opens the selected website. Paste and choose a model there. The web app controls which models you can use. Copilot and Meta AI are web shortcuts only. If copying is blocked, open **Preview prompt** and select the text manually.
 - **Send** appears for the verified owner after [connecting a provider](APPWRITE-SETUP.md#in-app-replies). The picker controls in-app requests. Each answer shows the provider's reported model ID when available, otherwise the requested ID. Provider access, usage limits, and prices depend on your API account.
@@ -34,6 +38,6 @@ Project names and progress, open tasks and due dates are optional. **Preview pro
 
 ## Running and testing
 
-No build step is needed. See [Appwrite setup](APPWRITE-SETUP.md) for hosting requirements. Run `node --test tests/workspace.test.cjs` on Node.js 24 and `python3 -B tests/test_ai.py` on Python 3.12. These offline tests simulate Appwrite, provider responses, browser storage and DOM controls. No credentials are required.
+No build step is needed. See [Appwrite setup](APPWRITE-SETUP.md) for hosting requirements. Run `node --test tests/workspace.test.cjs` on Node.js 24 and `python3 -B tests/test_ai.py` on Python 3.12 after installing `functions/ai/requirements.txt` in your Python environment. These offline tests simulate Appwrite, provider responses, browser storage and DOM controls. No credentials are required.
 
 File entries contain text or metadata. Reminders run inside the app.
