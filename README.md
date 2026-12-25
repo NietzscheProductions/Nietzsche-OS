@@ -1,4 +1,4 @@
-# Nietzsche OS 2.14.0
+# Nietzsche OS 2.14.1
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
@@ -12,7 +12,7 @@ Enter your email address and select **Send sign-in code**. Type the six digits f
 - **Datasets** records source paths, versions and split notes. **Lab book** keeps observations tied to a project.
 - **Compare** shows changes from a baseline only for distinct runs with matching nonempty evaluation set and tokenizer IDs. Accuracy changes are percentage points. Confirm the scoring method and test examples yourself.
 - **Research** stays in the Studio dock and shows **Coming soon**, like Nietzsche AI. Opening it leaves your workspace and bookmarks unchanged.
-- **Training Monitor** is a native OS page: its charts, telemetry, checkpoint tables, quality gates and comparisons render in the Nietzsche OS DOM, not an embedded website. [Open the monitor](https://nietzscheproductions.github.io/Nietzsche-OS/#monitor). The separate owner-private Training Monitor service supplies read-only projected JSON through a hidden authenticated data connection restricted to the Nietzsche OS origin. No credentials, private report data or snapshots are committed or saved in the workspace. If authentication is required, use Sign in and Reconnect; the native page stays in the OS. Browser sign-in still controls access to the private data.
+- **Training Monitor** is a native OS page: its charts, telemetry, checkpoint tables, quality gates and comparisons render in the Nietzsche OS DOM, not an embedded website. [Open the monitor](https://nietzscheproductions.github.io/Nietzsche-OS/#monitor). The separate owner-private Training Monitor service supplies read-only projected JSON through a hidden authenticated data connection restricted to the Nietzsche OS origin. No credentials, private report data or snapshots are committed or saved in the workspace. If authentication is required, use the dashboard’s Sign in link and Refresh; the native page stays in the OS. Browser sign-in still controls access to the private data.
 
 If a previously loaded monitor link shows “Maximum call stack size exceeded”, open the [refreshed dashboard](https://nietzscheproductions.github.io/Nietzsche-OS/?v=2131) in the same browser and select **Training Monitor**. Keep the browser’s site data so any pending drafts remain available.
 

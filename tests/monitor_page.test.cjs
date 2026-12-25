@@ -6,7 +6,7 @@ const origin='https://nietzsche-training-monitor.usa-groups-9315.chatgpt.site';
 function fixture(){
  const all=[],listeners=new Map(),posts=[];
  const content={classList:{toggle(){},remove(){}}};
- let renderHost,request,refreshes=0,disposed=0;
+ let renderHost,request,refreshConnection,refreshes=0,disposed=0;
  function node(tag){
   const e={tag,children:[],attrs:{},style:{},isConnected:true,textContent:'',append(...xs){xs.forEach(x=>x.parent=this);this.children.push(...xs)},remove(){this.isConnected=false;if(this.parent)this.parent.children=this.parent.children.filter(x=>x!==this)},setAttribute(k,v){this.attrs[k]=v}};
   if(tag==='iframe')e.contentWindow={postMessage:(m,o)=>posts.push({m,o,frame:e})};
@@ -14,11 +14,11 @@ function fixture(){
  }
  const ctx=vm.createContext({URL,crypto:require('node:crypto').webcrypto,setTimeout,clearTimeout,document:{createElement:node,getElementById:()=>content}});
  ctx.window=ctx;ctx.addEventListener=(key,f)=>listeners.set(key,f);ctx.removeEventListener=key=>listeners.delete(key);
- ctx.NietzscheMonitorDashboard={mount:(h,r)=>{renderHost=h;request=r;return {refresh(){refreshes++},dispose(){disposed++}}}};
+ ctx.NietzscheMonitorDashboard={mount:(h,r,_critical,_url,refresh)=>{renderHost=h;request=r;refreshConnection=refresh;return {refresh(){refreshes++},dispose(){disposed++}}}};
  vm.runInContext(read('monitor-page.js'),ctx);
  const area=node('section'),status=node('p'),sign=node('a'),reload=node('button');
  ctx.MonitorPage.mount(area,status,sign,reload);
- return {ctx,area,status,sign,reload,posts,listeners,get request(){return request},get renderHost(){return renderHost},get refreshes(){return refreshes},get disposed(){return disposed}};
+ return {ctx,area,status,sign,reload,posts,listeners,get request(){return request},get refreshConnection(){return refreshConnection},get renderHost(){return renderHost},get refreshes(){return refreshes},get disposed(){return disposed}};
 }
 test('native page mounts actual UI host, with only a hidden, read-only data channel',()=>{
  const f=fixture(),frame=f.area.children.find(e=>e.tag==='iframe');
@@ -39,6 +39,6 @@ test('data connection validates origin, source, and request id; only fixed read 
  emit({origin,source:frame.contentWindow,data:{type:'nietzsche-monitor-result',id:sent.m.id,ok:true,status:200,data:{status:'success',heartbeat:{epoch:12}}}});
  assert.equal((await (await request).json()).heartbeat.epoch,12);
  emit({origin,source:frame.contentWindow,data:{type:'openai-sites-login-required'}});const denied=await f.request('/api/live');assert.equal(denied.status,401);assert.match(f.status.textContent,/sign-in required/i);
- f.reload.onclick();assert.equal(f.refreshes,1);assert.equal(frame.isConnected,false);
+ f.refreshConnection();assert.equal(frame.isConnected,false);
  f.ctx.MonitorPage.unmount();assert.equal((await f.request('/api/live')).ok,false);
 });

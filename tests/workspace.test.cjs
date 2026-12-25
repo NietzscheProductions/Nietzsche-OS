@@ -146,7 +146,7 @@ test('starts on dashboard, renders all 15 sections and compiles event handlers',
   for(const route of routes){
     a.show(route);
     const html=a.run('content.innerHTML');
-    if(route==='Studio')assert.match(html,/ML Studio/);else assert.ok(html.includes('<h2>'));
+    if(route==='Studio')assert.match(html,/ML Studio/);else if(route==='Training Monitor')assert.match(html,/id="monitorViewport"/);else assert.ok(html.includes('<h2>'));
     for(const [,code] of html.matchAll(/on\w+="([^"]*)"/g))new Function('event',code);
   }
   assert.match(a.run('content.innerHTML'),/Administrator access required/);
@@ -309,10 +309,10 @@ test('Studio data round-trips safely in signed-in account backups',async()=>{
 test('private monitor is a standard signed-in OS page and never routes to Studio',async()=>{
  const api=fake();api.user=null;const guest=await api.start();guest.show('Training Monitor');assert.equal(guest.run('content.innerHTML'),'');
  const owner=await fake().start();let mounted=0,studioOpened=0;
- owner.MonitorPage={mount:(area,status,signIn,reload)=>{assert.ok(area&&status&&signIn&&reload);mounted++}};
+ owner.MonitorPage={mount:(area)=>{assert.ok(area);mounted++}};
  owner.Studio.open=()=>{studioOpened++};owner.show('Training Monitor');assert.equal(mounted,1);assert.equal(studioOpened,0);
  assert.equal(owner.run('currentPage'),'Training Monitor');assert.equal(owner.document.getElementById('crumb').textContent,'Training Monitor');
- assert.match(owner.run('content.innerHTML'),/id="monitorViewport"/);assert.doesNotMatch(owner.run('content.innerHTML'),/labArea|monitorBrowser/);
+ assert.match(owner.run('content.innerHTML'),/id="monitorViewport"/);assert.doesNotMatch(owner.run('content.innerHTML'),/monitor-page-card|class="heading"|id="monitorSignIn"/);assert.doesNotMatch(owner.run('content.innerHTML'),/labArea|monitorBrowser/);
  owner.show('Tasks');assert.equal(owner.run('currentPage'),'Tasks');assert.doesNotMatch(owner.run('content.innerHTML'),/monitorViewport/);
  await owner.signOut();assert.equal(owner.run('content.innerHTML'),'');
 });
@@ -360,7 +360,7 @@ test('monitor initialization failure leaves a verified workspace usable and allo
   a.location.hash='#monitor';
   await a.boot();
   assert.equal(a.document.getElementById('gate').hidden,true);
-  assert.match(a.document.getElementById('monitorStatus').textContent,/Reconnect/);
+  assert.match(a.document.getElementById('monitorStatus').textContent,/Refresh/);
   let retries=0;
   a.MonitorPage.mount=()=>retries++;
   a.document.getElementById('monitorReload').onclick();

@@ -7,14 +7,15 @@ window.MonitorPage=(()=>{
  const allowed=new Set(['/api/snapshot','/api/live','/api/history']);
  let mounted=null;
  const response=(ok,status,data)=>({ok,status,json:async()=>data});
- const authError=()=>response(false,401,{status:'reauthentication_required',message:'Sign in to the private monitor, then reconnect here.',connect:true});
- const unavailable=()=>response(false,502,{status:'upstream_error',message:'Private data connection unavailable. Reconnect and try again.'});
+ const authError=()=>response(false,401,{status:'reauthentication_required',message:'Sign in to the private monitor, then select Refresh here.',connect:true});
+ const unavailable=()=>response(false,502,{status:'upstream_error',message:'Private data connection unavailable. Select Refresh and try again.'});
  function transport(area,status){
   let frame=null,state='connecting',closed=false,waiting=new Set(),pending=new Map(),sequence=0;
   const nonce=crypto.randomUUID();
+  const setStatus=text=>{if(status)status.textContent=text};
   function settle(next){
    state=next;
-   status.textContent=next==='ready'?'Private data connection authenticated':next==='auth'?'ChatGPT sign-in required. Sign in, then select Reconnect.':'Connecting to the private data service…';
+   setStatus(next==='ready'?'Private data connection authenticated':next==='auth'?'ChatGPT sign-in required. Sign in, then select Refresh.':'Connecting to the private data service…');
    for(const w of waiting){clearTimeout(w.timer);w.resolve(next)}waiting.clear();
    if(next==='auth'){for(const [id,p] of pending){clearTimeout(p.timer);p.resolve(authError());pending.delete(id)}}
   }
@@ -37,7 +38,7 @@ window.MonitorPage=(()=>{
   }
   function reconnect(){
    if(closed)return;
-   disconnect();state='connecting';status.textContent='Connecting to the private data service…';
+   disconnect();state='connecting';setStatus('Connecting to the private data service…');
    frame=document.createElement('iframe');frame.hidden=true;frame.tabIndex=-1;frame.title='Private monitor data connection';
    frame.setAttribute('aria-hidden','true');frame.setAttribute('sandbox','allow-scripts allow-same-origin');
    frame.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; payment 'none'");
@@ -48,7 +49,7 @@ window.MonitorPage=(()=>{
   function readiness(){
    if(closed)return Promise.resolve('closed');
    if(state!=='connecting')return Promise.resolve(state);
-   return new Promise(resolve=>{const w={resolve,timer:0};w.timer=setTimeout(()=>{waiting.delete(w);status.textContent='Private connection not confirmed. Reconnect or sign in.';resolve('timeout')},12000);waiting.add(w)});
+   return new Promise(resolve=>{const w={resolve,timer:0};w.timer=setTimeout(()=>{waiting.delete(w);setStatus('Private connection not confirmed. Refresh or sign in.');resolve('timeout')},12000);waiting.add(w)});
   }
   async function request(path,options={}){
    if(!allowed.has(path))return unavailable();
@@ -63,17 +64,17 @@ window.MonitorPage=(()=>{
    });
   }
   function close(){closed=true;disconnect();window.removeEventListener('message',listener)}
-  reconnect();return {request,reconnect,close};
+  reconnect();return {request,reconnect,reconnectIfNeeded:()=>{if(state!=='ready')reconnect()},close};
  }
  function unmount(){if(mounted){mounted.dispose();mounted=null}}
  function mount(area,status,signIn,reload){
-  unmount();signIn.href=monitor;signIn.target='_blank';signIn.rel='noopener noreferrer';signIn.referrerPolicy='no-referrer';
+  unmount();if(signIn){signIn.href=monitor;signIn.target='_blank';signIn.rel='noopener noreferrer';signIn.referrerPolicy='no-referrer'}
   const data=transport(area,status),host=document.createElement('div');host.className='native-monitor-view';area.append(host);
-  if(!window.NietzscheMonitorDashboard){status.textContent='Monitor interface unavailable. Reload Nietzsche OS.';data.close();return}
+  if(!window.NietzscheMonitorDashboard){data.close();host.remove();throw Error('Monitor interface unavailable')}
   const content=document.getElementById('content');
-  let dashboard;try{dashboard=NietzscheMonitorDashboard.mount(host,data.request,critical=>content.classList.toggle('monitorCritical',critical),monitor)}
+  let dashboard;try{dashboard=NietzscheMonitorDashboard.mount(host,data.request,critical=>content.classList.toggle('monitorCritical',critical),monitor,data.reconnectIfNeeded)}
   catch(e){data.close();host.remove();throw e}
-  reload.onclick=()=>{data.reconnect();dashboard.refresh()};
+  if(reload)reload.onclick=()=>{data.reconnect();dashboard.refresh()};
   const observer=typeof MutationObserver==="function"?new MutationObserver(()=>{if(!area.isConnected)unmount()}):null;
   observer?.observe(document.body,{childList:true,subtree:true});
   mounted={dispose(){observer?.disconnect();dashboard.dispose();data.close();content.classList.remove('monitorCritical');host.remove()}};

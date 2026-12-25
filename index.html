@@ -191,7 +191,7 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.14.0'}
+.brand:after{content:'V2.14.1'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -206,12 +206,12 @@ button.metric{color:inherit;text-align:left}
 #body-web .comingSoon h2{font-size:clamp(27px,8cqw,46px)}
 </style>
 <link rel="stylesheet" href="browser/policy.css">
-<link rel="stylesheet" href="studio.css?v=214">
-<script src="browser/policy.js?v=214"></script>
-<script src="studio.js?v=214"></script>
-<link rel="stylesheet" href="monitor-page.css?v=214">
-<script src="monitor-native-dashboard.js?v=214"></script>
-<script src="monitor-page.js?v=214"></script>
+<link rel="stylesheet" href="studio.css?v=2141">
+<script src="browser/policy.js?v=2141"></script>
+<script src="studio.js?v=2141"></script>
+<link rel="stylesheet" href="monitor-page.css?v=2141">
+<script src="monitor-native-dashboard.js?v=2141"></script>
+<script src="monitor-page.js?v=2141"></script>
 </head>
 <body>
 <section id="gate" aria-labelledby="gateTitle">
@@ -940,19 +940,18 @@ function show(page){
   (render[page]||dashboard)();renderStatus();
 }
 function trainingMonitorPage(){
-  content.innerHTML=header('NIETZSCHE AI','Training Monitor','Follow live telemetry, loss and accuracy over epochs, and model comparisons.')
-    +'<section class="card monitor-page-card" aria-label="Private data connection"><div class="cardhead"><p class="monitor-page-status" id="monitorStatus" role="status">Connecting to private data</p><div class="monitor-page-tools"><button class="iconbtn" id="monitorReload">Reconnect</button><a class="iconbtn" id="monitorSignIn" target="_blank" rel="noopener noreferrer">Sign in</a></div></div></section><div class="monitor-viewport" id="monitorViewport"></div>';
-  // A panel failing to initialize must not invalidate a verified session.
-  const status=$('monitorStatus'),area=$('monitorViewport'),signIn=$('monitorSignIn'),reload=$('monitorReload');
+  // The native dashboard already has a full header and connection controls.
+  // Render it directly; keep only an initially hidden initialization fallback.
+  content.innerHTML='<p id="monitorStatus" role="status" hidden></p><button class="iconbtn" id="monitorReload" hidden>Refresh</button><div class="monitor-viewport" id="monitorViewport"></div>';
+  const status=$('monitorStatus'),area=$('monitorViewport'),reload=$('monitorReload');
   if(!window.MonitorPage?.mount){
-    status.textContent='Training Monitor unavailable. Reload Nietzsche OS.';
-    signIn.hidden=true;reload.disabled=true;return;
+    status.hidden=false;status.textContent='Training Monitor unavailable. Reload Nietzsche OS.';return;
   }
   try{
-    MonitorPage.mount(area,status,signIn,reload);
+    MonitorPage.mount(area);
   }catch{
-    status.textContent='The monitor could not open. Select Reconnect to try again.';
-    signIn.hidden=true;reload.onclick=trainingMonitorPage;
+    status.hidden=false;status.textContent='The monitor could not open. Select Refresh to try again.';
+    reload.hidden=false;reload.onclick=trainingMonitorPage;
   }
 }
 document.addEventListener('click',e=>{
