@@ -191,7 +191,7 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.13.0'}
+.brand:after{content:'V2.13.1'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -208,7 +208,7 @@ button.metric{color:inherit;text-align:left}
 <link rel="stylesheet" href="browser/policy.css">
 <link rel="stylesheet" href="studio.css?v=213">
 <script src="browser/policy.js?v=213"></script>
-<script src="studio.js?v=213"></script>
+<script src="studio.js?v=2131"></script>
 <link rel="stylesheet" href="monitor-page.css?v=213">
 <script src="monitor-page.js?v=213"></script>
 </head>
@@ -939,8 +939,18 @@ function show(page){
 function trainingMonitorPage(){
   content.innerHTML=header('NIETZSCHE AI','Training Monitor','Follow live telemetry, loss and accuracy over epochs, and model comparisons.')
     +'<section class="card monitor-page-card" aria-label="Private Training Monitor"><div class="cardhead"><p class="monitor-page-status" id="monitorStatus" role="status">Private dashboard</p><div class="monitor-page-tools"><button class="iconbtn" id="monitorReload">Reload monitor</button><a class="iconbtn" id="monitorSignIn" target="_blank" rel="noopener noreferrer">Sign in</a></div></div><div class="monitor-viewport" id="monitorViewport"></div></section>';
-  if(!window.MonitorPage){$('monitorStatus').textContent='Training Monitor unavailable. Reload Nietzsche OS.';return;}
-  MonitorPage.mount($('monitorViewport'),$('monitorStatus'),$('monitorSignIn'),$('monitorReload'));
+  // A panel failing to initialize must not invalidate a verified session.
+  const status=$('monitorStatus'),area=$('monitorViewport'),signIn=$('monitorSignIn'),reload=$('monitorReload');
+  if(!window.MonitorPage?.mount){
+    status.textContent='Training Monitor unavailable. Reload Nietzsche OS.';
+    signIn.hidden=true;reload.disabled=true;return;
+  }
+  try{
+    MonitorPage.mount(area,status,signIn,reload);
+  }catch{
+    status.textContent='The monitor could not open. Select Reload monitor to try again.';
+    signIn.hidden=true;reload.onclick=trainingMonitorPage;
+  }
 }
 document.addEventListener('click',e=>{
   const button=e.target.closest('#sidebar [data-page]');

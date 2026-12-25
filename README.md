@@ -1,4 +1,4 @@
-# Nietzsche OS 2.13.0
+# Nietzsche OS 2.13.1
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
@@ -13,6 +13,8 @@ Enter your email address and select **Send sign-in code**. Type the six digits f
 - **Compare** shows changes from a baseline only for distinct runs with matching nonempty evaluation set and tokenizer IDs. Accuracy changes are percentage points. Confirm the scoring method and test examples yourself.
 - **Research** stays in the Studio dock and shows **Coming soon**, like Nietzsche AI. Opening it leaves your workspace and bookmarks unchanged.
 - **Training Monitor** opens the existing private Nietzsche dashboard as a standard OS page. [Open the monitor page](https://nietzscheproductions.github.io/Nietzsche-OS/#monitor). Training Monitor opens as its own standard sidebar page, next to Tasks and the other OS pages. The ML Studio dock shortcut opens that same page. The private dashboard is embedded directly in the content area, with no browser toolbar or nested Studio window. If ChatGPT sign-in is required, select Sign in, then reload the monitor from the same OS page. It retains its separate ChatGPT authentication and Google Drive authorization; Nietzsche OS never receives telemetry or connector credentials. If embedded authentication is blocked by the browser, use **Sign in** to access the private dashboard in its own top-level page.
+
+If a previously loaded monitor link shows “Maximum call stack size exceeded”, open the [refreshed dashboard](https://nietzscheproductions.github.io/Nietzsche-OS/?v=2131) in the same browser and select **Training Monitor**. Keep the browser’s site data so any pending drafts remain available.
 
 ### Browsing controls
 

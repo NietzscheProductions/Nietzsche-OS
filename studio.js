@@ -77,9 +77,15 @@ window.Studio=(()=>{
   }
   function open(k){
     if(!visible()||!Object.hasOwn(apps,k))return;
-    if(k==='monitor'){show('Training Monitor');return;}
+    // A cached 2.12 shell routes this page back to Studio.open('monitor').
+    // Delegate only when the OS has its own monitor renderer.
+    if(k==='monitor' && typeof trainingMonitorPage==='function'){
+      show('Training Monitor');
+      return;
+    }
     let win=get('lab-'+k);
     if(!win){positions[k]={};mount(k);size(k,Math.min(685,get('labArea').clientWidth*.84),get('labArea').clientHeight*.91,(top*25)%115,(top*12)%50)}
+    if(k==='monitor')get('lab-monitor').classList.add('full');
     focus(k);
   }
   function hide(k,close){
@@ -141,6 +147,7 @@ window.Studio=(()=>{
     if(k==='compare')comparison(body);
     if(k==='notes'||k==='data')records(k,body);
     if(k==='web')comingSoon(body,apps.web[1]);
+    if(k==='monitor')legacyMonitor(body);
   }
   const cta=(label,cmd)=>`<button class="gold" onclick="Studio.${cmd}">${label}</button>`;
   const empty=(title,detail)=>`<div class="labEmpty"><strong>${title}</strong><p>${detail}</p></div>`;
@@ -218,6 +225,26 @@ window.Studio=(()=>{
         if(old)Object.assign(old,next);else(state[key]??=[]).unshift(next);
         logChange((data?'Dataset · ':'Lab note · ')+next.name);refresh(k);
       });
+  }
+  // Serve the previous window in older shells without routing back to show().
+  function legacyMonitor(el){
+    if(!window.Sites?.monitorURL){
+      el.textContent='Reload Nietzsche OS to update the Training Monitor.';
+      return;
+    }
+    if(Sites.native){
+      const link=document.createElement('a');
+      link.href=Sites.monitorURL;link.target='_blank';link.rel='noopener noreferrer';
+      link.className='gold';link.textContent='Open training monitor';
+      el.replaceChildren(link);
+      return;
+    }
+    const frame=document.createElement('iframe');
+    frame.id='monitorBrowser';frame.title='Nietzsche private training monitor';
+    frame.src='browser/?studio=1&tool=monitor&v=212';
+    frame.referrerPolicy='no-referrer';
+    el.classList.add('tabbedResearch');
+    el.replaceChildren(frame);
   }
   // Parked while Research shows its placeholder. The monitor uses its own launcher.
   function research(el){

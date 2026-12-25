@@ -316,3 +316,57 @@ test('private monitor is a standard signed-in OS page and never routes to Studio
  owner.show('Tasks');assert.equal(owner.run('currentPage'),'Tasks');assert.doesNotMatch(owner.run('content.innerHTML'),/monitorViewport/);
  await owner.signOut();assert.equal(owner.run('content.innerHTML'),'');
 });
+
+test('current Studio opens the monitor page once, without starting another Studio window',async()=>{
+  const api=fake(),a=await api.start();
+  let mounted=0;
+  a.MonitorPage={mount(){mounted++}};
+  a.show('Studio');
+  a.Studio.open('monitor');
+  assert.equal(a.run('currentPage'),'Training Monitor');
+  assert.equal(mounted,1);
+  assert.equal(api.writes.length,0);
+});
+
+test('cached 2.12 monitor route and new Studio cannot recursively reopen one another',async()=>{
+  const api=fake(),a=await api.start();
+  // Recreate the old shell that delegated the monitor to Studio instead of rendering it.
+  a.trainingMonitorPage=undefined;
+  a.Sites={monitorURL:'https://example.org/'};
+  let visits=0,frame;
+  const original=a.show;
+  const get=a.document.getElementById;
+  a.document.getElementById=id=>id==='lab-monitor'&&!frame?null:get(id);
+  get('body-monitor').replaceChildren=el=>{frame=el};
+  a.show=page=>{
+    if(page!=='Training Monitor')return original(page);
+    if(++visits>1)throw Error('Monitor route loop');
+    if(a.run('currentPage')!=='Studio')original('Studio');
+    a.Studio.open('monitor');
+  };
+  a.location.hash='#monitor';
+  await a.boot();
+  assert.equal(visits,1);
+  assert.equal(get('gate').hidden,true);
+  assert.equal(a.run('currentPage'),'Studio');
+  assert.match(frame.src,/tool=monitor/);
+  assert.equal(a.run('state.projects[0].name'),'R');
+  assert.equal(api.writes.length,0);
+});
+
+test('monitor initialization failure leaves a verified workspace usable and allows retry',async()=>{
+  const api=fake(),a=await api.start();
+  a.MonitorPage={mount(){throw Error('Frame unavailable')}};
+  a.location.hash='#monitor';
+  await a.boot();
+  assert.equal(a.document.getElementById('gate').hidden,true);
+  assert.match(a.document.getElementById('monitorStatus').textContent,/Reload monitor/);
+  let retries=0;
+  a.MonitorPage.mount=()=>retries++;
+  a.document.getElementById('monitorReload').onclick();
+  assert.equal(retries,1);
+  a.show('Projects');
+  assert.equal(a.run('currentPage'),'Projects');
+  assert.equal(a.run('state.projects[0].name'),'R');
+  assert.equal(api.writes.length,0);
+});
