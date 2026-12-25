@@ -21,10 +21,50 @@ static NSString *js(WKWebView *web,NSString *script) {
     waitFor(^BOOL{return finished;},script);
     return result;
 }
+// Exercise the production origin checks with deterministic, noninteractive answers.
+@interface TestBrowser: Browser
+@property NSInteger answer;
+@property NSInteger prompts;
+@end
+@implementation TestBrowser
+- (NSInteger)askForSite:(NSString *)site scheme:(NSString *)scheme {
+    self.prompts++;return self.answer;
+}
+@end
+static void verifyPermissions(TestBrowser *b) {
+    WKWebView *v=b.front;
+    NSURL *origin=[NSURL URLWithString:@"https://research.example/test"];
+    NSURL *other=[NSURL URLWithString:@"https://other.example/"];
+    NSURL *sub=[NSURL URLWithString:@"https://data.research.example/"];
+    NSURL *port=[NSURL URLWithString:@"https://research.example:9999/"];
+    b.answer=NSAlertFirstButtonReturn;
+    if([b permit:origin inView:v])exit(10);
+    b.answer=NSAlertSecondButtonReturn;
+    if(![b permit:origin inView:v])exit(11);
+    b.answer=NSAlertFirstButtonReturn;
+    if(![b permit:[NSURL URLWithString:@"https://research.example/second"] inView:v])exit(12);
+    if([b permit:sub inView:v]||[b permit:port inView:v])exit(13);
+    b.answer=NSAlertSecondButtonReturn;
+    if(![b permit:other inView:v])exit(14);
+    b.answer=NSAlertFirstButtonReturn;
+    if([b permit:origin inView:v])exit(15);
+    b.answer=NSAlertThirdButtonReturn;
+    if(![b permit:origin inView:v])exit(16);
+    b.answer=NSAlertFirstButtonReturn;
+    if(![[[NSUserDefaults standardUserDefaults] stringArrayForKey:@"AllowedSites"] containsObject:@"https://research.example"])exit(17);
+    WKWebView *fresh=[b makePage:@8765];
+    if(![b permit:origin inView:fresh])exit(18);
+    NSMenuItem *forget=[NSMenuItem new];forget.representedObject=@"https://research.example";
+    [b forgetSite:forget];
+    if([b permit:origin inView:v])exit(19);
+    if([b permit:[NSURL URLWithString:@"file:///tmp"] inView:v])exit(20);
+    [b discard:@8765];
+    NSLog(@"OK approval, origin boundaries, single visit, persistence and revocation");
+}
 int main(void){
     @autoreleasepool {
         NSApplication *app=[NSApplication sharedApplication];
-        Browser *b=[Browser new];
+        TestBrowser *b=[TestBrowser new];
         [[NSUserDefaults standardUserDefaults] setObject:@[@"https://example.com"] forKey:@"AllowedSites"];
         app.delegate=b;
         [app setActivationPolicy:NSApplicationActivationPolicyRegular];
@@ -33,6 +73,9 @@ int main(void){
         if (b.panel) NSLog(@"Inspector %@", js(b.panel,@"[document.readyState, typeof window.Sites, typeof window.nativeEvent,typeof window.webkit?.messageHandlers?.nietzsche,document.body?.innerText.slice(0,100)].join(' / ')"));
         waitFor(^BOOL{return b.started;},@"Bundled browser loaded");
         waitFor(^BOOL{return [js(b.panel,@"document.querySelectorAll('.tab').length") isEqualToString:@"1"];},@"First tab");
+        waitFor(^BOOL{return b.front && [b.front.URL.host isEqualToString:@"nietzscheproductions.github.io"] && !b.front.loading;},@"Studio route loaded");
+        if(![js(b.front,@"!!window.Studio && !!window.Sites && !!document.getElementById('gate')") isEqualToString:@"1"])exit(8);
+        verifyPermissions(b);
         js(b.panel,@"document.getElementById('newTab').click()");
         if(![js(b.panel,@"document.querySelectorAll('.tab').length") isEqualToString:@"2"])exit(2);
         js(b.panel,@"document.getElementById('address').value='example.com';document.getElementById('location').requestSubmit()");

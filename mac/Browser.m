@@ -100,6 +100,12 @@ static BOOL webURL(NSURL *url) {
     a.informativeText=list.length?[list stringByAppendingString:@"\n\nUse Sites → Forget to revoke access."]:@"No saved approvals. The Nietzsche workspace is built in.";
     [a runModal];
 }
+- (NSInteger)askForSite:(NSString *)site scheme:(NSString *)scheme {
+    NSAlert *a=[NSAlert new];a.messageText=@"Open this site?";
+    a.informativeText=[NSString stringWithFormat:@"%@\n\n%@Open once allows this visit in this tab. Always allow remembers this exact site on this Mac.",site,[scheme isEqualToString:@"https"]?@"":@"HTTP is unencrypted. "];
+    [a addButtonWithTitle:@"Cancel"];[a addButtonWithTitle:@"Open once"];[a addButtonWithTitle:@"Always allow"];
+    return [a runModal];
+}
 - (BOOL)permit:(NSURL *)url inView:(WKWebView *)v {
     if(!webURL(url))return NO;
     NSNumber *idx=[self.pages allKeysForObject:v].firstObject;
@@ -113,10 +119,7 @@ static BOOL webURL(NSURL *url) {
         ([url.path isEqualToString:@"/Nietzsche-OS"]||[url.path isEqualToString:@"/Nietzsche-OS/"]||[url.path hasPrefix:@"/Nietzsche-OS/browser/"]);
     if(!own&&![self.visits[idx] isEqualToString:site]&&![self.approved containsObject:site]){
         if(self.front!=v)return NO;
-        NSAlert *a=[NSAlert new];a.messageText=@"Open this site?";
-        a.informativeText=[NSString stringWithFormat:@"%@\n\n%@Open once allows this visit in this tab. Always allow remembers this exact site on this Mac.",site,[scheme isEqualToString:@"https"]?@"":@"HTTP is unencrypted. "];
-        [a addButtonWithTitle:@"Cancel"];[a addButtonWithTitle:@"Open once"];[a addButtonWithTitle:@"Always allow"];
-        NSInteger answer=[a runModal];
+        NSInteger answer=[self askForSite:site scheme:scheme];
         if(answer==NSAlertThirdButtonReturn){[self.approved addObject:site];[self storeSites];}
         else if(answer!=NSAlertSecondButtonReturn)return NO;
     }
