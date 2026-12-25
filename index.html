@@ -191,104 +191,15 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.7.0'}
+.brand:after{content:'V2.8.0'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
-#aiPreview a{margin-left:10px;color:#e6c47e;font-size:14px}
-.aiLayout h3{font-size:11px;letter-spacing:.12em}
-.aiLayout .body{padding:21px}
-.aiLayout .subtle{font-size:13px;line-height:1.55}
-.aiLayout textarea{display:block;width:100%;min-height:152px;resize:vertical;padding:15px 16px;margin:8px 0 16px;border-radius:11px;background:#080d13;border:1px solid #344150;color:#f7f9fc;line-height:1.5;font-size:15px}
-.aiLayout textarea::placeholder{color:#8492a3}
-.aiActions a,.aiActions button{display:inline-flex;justify-content:center;align-items:center;text-decoration:none;font-size:14px;min-height:43px}
-.aiActions .primary{background:linear-gradient(#f4d391,#deb369);color:#21190e;border-color:#f9d592;font-weight:650}
-.aiActions .primary:hover{filter:brightness(1.08)}
-.aiActions button:disabled{opacity:.6;cursor:default}
-#aiPreview summary{cursor:pointer;font-size:13px;color:#e6c47e}
-#copyPreview{font-size:13px;min-height:126px}
-.aiOption{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;padding-bottom:15px}
-.aiOption input{accent-color:#deb369;width:17px;height:17px;margin:0;flex:none}
-.aiOption span{color:#aeb9c6;font-size:12px;margin-left:auto}
-.aiIdeas{border-top:1px solid #293442;padding-top:15px;margin-top:20px}
-.aiIdeas h3{color:var(--muted);margin-bottom:8px}
-.aiIdea{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;color:#d7dfeb;border:0;border-radius:6px;text-align:left;padding:10px 0;font-size:14px;line-height:1.4}
-.aiIdea span:last-child{color:#dbb370}
-.aiIdea:hover{color:var(--gold2)}
-#aiMessages{max-height:375px;overflow:auto;border-bottom:1px solid #2b3542;margin-bottom:20px}
-.aiTurn{padding:12px 14px;margin-bottom:12px;border-radius:10px;background:#0c1119;line-height:1.55;overflow-wrap:anywhere}
-.aiTurn:nth-child(even){background:#141d25}
-.aiTurn b{font-size:12px;color:var(--gold2)}
-.aiTurn p{margin:6px 0 0;white-space:pre-wrap;font-size:14px}
-#aiModelName{font-size:15px;font-weight:600;color:var(--gold2);overflow-wrap:anywhere}
-.aiSep{padding:0 9px;color:#708394}
-.aiLayout{display:grid;align-items:start;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);grid-template-rows:auto 1fr;grid-template-areas:"compose controls" "compose context";gap:16px;padding-top:8px}
-.aiCompose{grid-area:compose}
-.aiControls{grid-area:controls}
-.aiContext{grid-area:context}
-.aiControls .body,.aiContext .body{padding:17px 19px}
-.aiContext p{margin:0}.aiContext p+p{margin-top:9px}
-.aiControls .cardhead,.aiCompose .cardhead,.aiContext .cardhead{min-height:58px;padding:12px 18px}
-.aiPickers{display:grid;gap:13px}
-.aiPickers label,#routerEntry label{font-size:13px;color:#b0bdcc;display:block;min-width:0}
-.aiControls .select{display:block;max-width:100%;text-overflow:ellipsis;margin-top:6px;border-color:#344150;background:#080d13;padding:10px;cursor:pointer}
-.aiControls .select:focus,.aiCompose textarea:focus{outline:2px solid #dbb370;outline-offset:1px}
-.aiConnection{margin-top:16px;padding-top:14px;border-top:1px solid #293442}
-#aiStatus{display:flex;align-items:center;gap:9px;color:#c4cedb;font-size:13px}
-#aiStatus:before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#e3bb70}
-#aiStatus[data-active=true]:before{background:#4acba8}
-#aiSetup,#routerEntry{margin-top:12px;font-size:13px;color:#bac6d5;line-height:1.5}
-#keyName{cursor:text;margin:7px 0 1px}
-#keyName::placeholder{color:#97a4b6}
-#activeKey{margin:4px 0 7px;color:#f3d493}
-#activeKey:disabled{opacity:1;color:#f3d493;-webkit-text-fill-color:#f3d493;cursor:default;appearance:none}
-#aiSetup .keyTools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-#aiSetup .keyTools .textlink{font-size:12px;color:#c0cfde;padding:5px 0}
-#aiSetup .keyTools .textlink:hover{color:#fff;text-decoration:underline}
-#aiSetup #keyRemove{margin-left:auto;color:#e5aa9f}
-#keyAdd{font-weight:600;color:#f0ce8c}
-.keyRow:has(#providerKey[hidden]){grid-template-columns:1fr}
-.keyLine span:first-child{flex:1;min-width:120px}
-.keyLine{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;font-size:12px;color:#a9b7c8}
-.keyLine label{color:#e4edf6;font-size:13px;font-weight:600}
-.keyLine a{text-decoration:none;font-weight:600}
-.keyLine a:hover{text-decoration:underline}
-.keyRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:7px 0 8px}
-#providerKey{margin:0;cursor:text;font-size:16px}
-#providerKey::placeholder{font-size:13px;color:#a1adbb}
-#keySave{padding:9px 13px;font-size:13px;border-color:#eac47e;background:linear-gradient(#f4d391,#deb369);color:#21190e;font-weight:650}
-#aiSetup .textlink{margin:0;padding:4px}
-#keyNotice{margin:8px 0 0;color:#84dbc6}
-#keyNotice[data-error=true]{color:#ffb59f}
-#aiSetup button:disabled{opacity:.6;cursor:wait}
-@media(max-width:360px){.keyRow{grid-template-columns:minmax(0,1fr)}}
-
-#aiSetup a,#routerEntry a{color:#f1ce89}
-#routerEntry .actions{margin-top:9px;gap:8px}
-.aiQuestion{font-size:16px;font-weight:600;color:#e7edf5}
-.aiTurn small{display:block;font-size:12px;color:#aab9c9;margin:3px 0 8px}
-#aiMessages:not([hidden]){margin-bottom:18px}
-.aiActions .secondary{border:1px solid #344150}
-#aiNew{white-space:nowrap}
-@media(max-width:990px){
-  .aiLayout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"controls" "compose" "context"}
-  .aiLayout .body{padding:16px}
-  .aiPickers{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:540px){
-  .heading:has(#aiNew){flex-direction:row;align-items:center;gap:6px}
-  .aiActions>*{width:100%}.aiLayout textarea,.aiLayout .select{font-size:16px}
-  .aiLayout .cardhead{min-height:46px;padding:10px 14px}
-  .aiControls .body{padding:12px 14px}
-  .aiControls .select{padding:9px 5px}
-  .aiPickers{gap:8px;grid-template-columns:minmax(0,1fr)}
-  .aiPickers label{display:grid;grid-template-columns:65px minmax(0,1fr);align-items:center}
-  .aiPickers .select{margin:0}
-  #aiNew{padding:9px;font-size:12px}
-  .aiConnection{margin-top:12px;padding-top:10px}
-  .aiLayout{gap:12px}
-}
-
+.comingSoon{display:grid;justify-items:center;align-content:center;position:relative;isolation:isolate;min-height:calc(100vh - 180px);min-height:calc(100svh - 180px);padding:32px 0 12vh;overflow:hidden;text-align:center}
+.comingSoon:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse closest-side,rgba(218,166,79,.065),transparent 95%);pointer-events:none}
+.comingSoon svg{display:block;width:clamp(136px,20vw,192px);color:var(--gold2);margin-bottom:18px}
+.comingSoon p{margin:0;color:var(--gold2);font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase}
+.comingSoon h2{margin:10px 0 0;font-size:clamp(35px,5vw,56px);line-height:1.12;letter-spacing:-.045em;font-weight:700}
 </style>
 </head>
 <body>
@@ -395,7 +306,6 @@ function notify(title,message=''){
 }
 const toast=notify;
 function resetView(){
-  chat=null;
   activeProject='';window.activeNoteId=null;window.noteProject='';window.calendarProject='';window.currentFolder='';
   closeSearch();closeProjectModal();$('profileMenu')?.remove();
   if($('editDialog')?.open)$('editDialog').close();
@@ -634,7 +544,7 @@ window.addEventListener('storage',e=>{
 // Public project identifiers only. The site never receives an administrator key.
 const config=Object.freeze({
   endpoint:'https://nyc.cloud.appwrite.io/v1',projectId:'6a9af6ef000dc8826ed3',
-  databaseId:'6a9b127e003933fd43c1',tableId:'workspace',aiFunctionId:'nietzsche-openai'
+  databaseId:'6a9b127e003933fd43c1',tableId:'workspace'
 });
 let cloud=null,clientServices=null,pendingLogin=null,epoch=0,authBusy=false,watchTimer=0;
 const SIGNED_OUT='nietzscheOS.v23.signedOut';
@@ -655,8 +565,7 @@ async function services(){
   if(clientServices)return clientServices;
   await loadSDK();
   const client=new Appwrite.Client().setEndpoint(config.endpoint).setProject(config.projectId);
-  clientServices={config,account:new Appwrite.Account(client),tables:new Appwrite.TablesDB(client),
-    functions:new Appwrite.Functions(client)};
+  clientServices={config,account:new Appwrite.Account(client),tables:new Appwrite.TablesDB(client)};
   return clientServices;
 }
 function clearWorkspace(){
@@ -874,7 +783,6 @@ function admin(){
   content.innerHTML=header('SYSTEM','Admin Console','Appwrite workspace diagnostics.')+(admin?`
     <div class="module"><h3>${esc(user.email)}</h3><p>Administrator · ${esc(statusOf())}</p>
     <p>Projects · ${state.projects.length} &nbsp; Open tasks · ${state.tasks.filter(t=>!t.done).length}</p>
-    <p>Nietzsche AI · ${chat?esc(chosenModel(chat)):'Choose a model in Nietzsche AI'}</p>
     <button class="secondary" onclick="show('Settings')">Backups and sync</button></div>`:`
     <div class="module"><h3>Administrator access required</h3><p>Use an account with the Appwrite admin label.</p>
     <button class="primary" onclick="openAuth()">${user?'Account settings':'Sign in'}</button></div>`);
@@ -1005,7 +913,7 @@ function markPage(page){
 function show(page){
   if(!session || !cloud?.user)return;
   activeProject='';markPage(page);
-  const render={Dashboard:dashboard,Projects:projects,Tasks:tasks,Calendar:calendar,Files:filesPage,Notes:notesPage,CRM:crm,Finance:finance,Analytics:analytics,AI:ai,Automations:automations,Settings:settings,Admin:admin};
+  const render={Dashboard:dashboard,Projects:projects,Tasks:tasks,Calendar:calendar,Files:filesPage,Notes:notesPage,CRM:crm,Finance:finance,Analytics:analytics,AI:comingSoon,Automations:automations,Settings:settings,Admin:admin};
   (render[page]||dashboard)();renderStatus();
 }
 document.addEventListener('click',e=>{
@@ -1192,553 +1100,23 @@ function selectNote(id){window.activeNoteId=id;notesPage()}function updateNote()
 function filesPage(){const current=window.currentFolder||'',folders=state.folders.filter(f=>(f.parent||'')===current),files=state.files.filter(f=>(f.folder||'')===current);content.innerHTML=header('WORKSPACE','Files','Organize text files and older file records by folder and project.','<div style="display:flex;gap:8px"><button class="secondary" onclick="newFolder()">+ Folder</button><button class="primary" onclick="newFile()">+ New File</button></div>')+`<div class="card"><div class="filetoolbar"><button class="secondary" onclick="goRootFolder()">Workspace</button>${current?`<button class="secondary" onclick="goParentFolder()">← Up</button><span class="chip">${esc(current)}</span>`:''}<span class="chip" style="margin-left:auto">${files.length} files · ${folders.length} folders</span></div>${folders.map(f=>`<div class="folderrow"><span>▰ ${esc(f.name)}</span><button class="iconbtn" onclick="openFolder('${f.id}')">Open</button></div>`).join('')||'<div style="padding:12px 16px;color:var(--muted)">No folders here.</div>'}<div class="folderrow" style="font-size:11px;color:var(--muted)">FILES</div><div class="filegrid">${files.map(f=>`<div class="fileitem" onclick="fileMenu('${f.id}')"><div class="fileicon">□</div><b>${esc(f.name)}</b><small>${esc(f.type)} · ${esc(f.size)}${f.project?' · '+esc(f.project):''}</small></div>`).join('')||'<div style="padding:12px;color:var(--muted)">No files here.</div>'}</div></div>`}
 function crm(){content.innerHTML=header('WORKSPACE','CRM','Contacts, prospects and clients.','<button class="primary" onclick="newContact()">+ Contact</button>')+`<div class="grid4"><div class="metric"><small>CONTACTS</small><strong>${state.contacts.length}</strong></div><div class="metric"><small>CLIENTS</small><strong>${state.contacts.filter(c=>c.status==='Client').length}</strong></div><div class="metric"><small>LEADS</small><strong>${state.contacts.filter(c=>c.status==='Lead').length}</strong></div><div class="metric"><small>PROSPECTS</small><strong>${state.contacts.filter(c=>c.status==='Prospect').length}</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>CONTACTS</h3></div><div class="body">${state.contacts.map(c=>`<div class="project"><div><b>${esc(c.name)}</b><div><span>${esc(c.company)} · ${esc(c.email)}</span></div></div><span class="chip">${esc(c.status)}</span></div>`).join('')}</div></div>`}function newContact(){const name=prompt('Name');if(!name?.trim())return;state.contacts.unshift({id:'c'+Date.now(),name:name.trim(),company:prompt('Company')||'',email:prompt('Email')||'',status:prompt('Status: Lead, Client, Prospect','Lead')||'Lead'});save();crm()}
 function analytics(){const done=state.tasks.filter(t=>t.done).length;content.innerHTML=header('SYSTEM','Analytics','Operational metrics from your workspace.','<button class="iconbtn" onclick="show(\'Dashboard\')">Back</button>')+`<div class="grid4"><div class="metric"><small>PROJECTS</small><strong>${state.projects.length}</strong></div><div class="metric"><small>OPEN TASKS</small><strong>${state.tasks.length-done}</strong></div><div class="metric"><small>COMPLETED</small><strong>${done}</strong></div><div class="metric"><small>AVG PROJECT</small><strong>${Math.round(state.projects.reduce((a,p)=>a+p.progress,0)/Math.max(1,state.projects.length))}%</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>PROJECT PERFORMANCE</h3></div><div class="body">${state.projects.map(p=>`<div class="project"><div style="flex:1"><b>${esc(p.name)}</b><div class="bar"><i style="width:${p.progress}%"></i></div></div><span>${p.progress}%</span></div>`).join('')}</div></div>`}
-// Only the provider and model selection are saved. Conversations stay in tab memory.
-const aiProviders=[
-  {
-    "id": "openai", "name": "OpenAI", "app": "ChatGPT", "url": "https://chatgpt.com/",
-    "key": "OPENAI_API_KEY", "console": "https://platform.openai.com/api-keys",
-    "models": {
-      "gpt-5.4-mini": "GPT-5.4 mini", "gpt-5.4-nano": "GPT-5.4 nano",
-      "gpt-5.4": "GPT-5.4", "gpt-5.5": "GPT-5.5", "gpt-6.2-sol": "GPT-6.2 Sol", "gpt-6.3-astra": "GPT-6.3 Astra"
-    }
-  },
-  {
-    "id": "anthropic", "name": "Anthropic", "app": "Claude", "url": "https://claude.ai/new",
-    "key": "ANTHROPIC_API_KEY", "console": "https://platform.claude.com/settings/keys",
-    "models": {
-      "claude-haiku-5-5": "Claude Haiku 5.5", "claude-sonnet-5-6": "Claude Sonnet 5.6",
-      "claude-opus-5-6": "Claude Opus 5.6", "claude-sonnet-4-6": "Claude Sonnet 4.6"
-    }
-  },
-  {
-    "id": "google", "name": "Google", "app": "Gemini", "url": "https://gemini.google.com/app",
-    "key": "GEMINI_API_KEY", "console": "https://aistudio.google.com/apikey",
-    "models": {
-      "gemini-helium": "Gemini Helium", "gemini-4-neon": "Gemini Neon",
-      "gemini-4-carbon": "Gemini Carbon", "gemini-3.8-flash": "Gemini 3.8 Flash",
-      "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite"
-    }
-  },
-  {
-    "id": "xai", "name": "xAI", "app": "Grok", "url": "https://grok.com/",
-    "key": "XAI_API_KEY", "console": "https://console.x.ai/",
-    "models": {"grok-4.7": "Grok 4.7", "grok-4.6": "Grok 4.6"}
-  },
-  {
-    "id": "deepseek", "name": "DeepSeek", "app": "DeepSeek", "url": "https://chat.deepseek.com/",
-    "key": "DEEPSEEK_API_KEY", "console": "https://platform.deepseek.com/api_keys",
-    "models": {"deepseek-flash": "DeepSeek Flash", "deepseek-v4-pro": "DeepSeek V4 Pro"}
-  },
-  {
-    "id": "mistral", "name": "Mistral", "app": "Le Chat", "url": "https://chat.mistral.ai/",
-    "key": "MISTRAL_API_KEY", "console": "https://console.mistral.ai/",
-    "models": {"mistral-small-latest": "Mistral Small", "mistral-large-latest": "Mistral Large"}
-  },
-  {
-    "id": "perplexity", "name": "Perplexity", "app": "Perplexity", "url": "https://www.perplexity.ai/",
-    "key": "PERPLEXITY_API_KEY", "console": "https://www.perplexity.ai/account/api/keys",
-    "models": {"openai/gpt-5.4-mini": "GPT-5.4 mini", "anthropic/claude-haiku-5-5": "Claude Haiku 5.5"}
-  },
-  {
-    "id": "groq", "name": "Groq", "app": "Groq Playground", "url": "https://console.groq.com/playground",
-    "key": "GROQ_API_KEY", "console": "https://console.groq.com/keys",
-    "models": {"openai/gpt-oss-20b": "GPT-OSS 20B", "openai/gpt-oss-120b": "GPT-OSS 120B", "qwen/qwen3.8-27b": "Qwen 3.8 27B"}
-  },
-  {
-    "id": "openrouter", "name": "OpenRouter", "app": "OpenRouter", "url": "https://openrouter.ai/chat",
-    "key": "OPENROUTER_API_KEY", "console": "https://openrouter.ai/settings/keys",
-    "models": {
-      "meta-llama/llama-3.3-70b-instruct": "Meta Llama 3.3 70B", "qwen/qwen3-235b-a22b-2507": "Qwen 3 235B",
-      "openai/gpt-5.4-mini": "GPT-5.4 mini", "anthropic/claude-sonnet-4.6": "Claude Sonnet 4.6",
-      "google/gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite", "x-ai/grok-4.7": "Grok 4.7",
-      "deepseek/deepseek-v4-pro": "DeepSeek V4 Pro", "mistralai/mistral-small-3.2-24b-instruct": "Mistral Small 3.2",
-      "moonshotai/kimi-k2.5": "Kimi K2.5"
-    }
-  },
-  {
-    "id": "copilot", "name": "Microsoft", "app": "Copilot", "url": "https://copilot.microsoft.com/",
-    "models": {"web": "Choose on Copilot"}
-  },
-  {
-    "id": "meta", "name": "Meta", "app": "Meta AI", "url": "https://www.meta.ai/",
-    "models": {"web": "Choose on Meta AI"}
-  }
-];
-const providerById=id=>aiProviders.find(p=>p.id===id);
-const firstModel=p=>Object.keys(p.models)[0];
-const validRouterModel=id=>typeof id==='string'&&/^(?!openrouter\/)[a-z0-9][a-z0-9_.-]{0,48}\/[a-z0-9][a-z0-9_.-]{0,89}(:free)?$/i.test(id);
-function hasModel(p,id){
-  return typeof id==='string'&&(Object.hasOwn(p.models,id)||(p.id==='openrouter'&&validRouterModel(id)));
-}
-function chosenModel(c){return c.provider.models[c.model]||c.model}
-let chat=null;
-function blankChat(){
-  const saved=state.aiChoice;
-  const provider=providerById(saved?.provider)||aiProviders[0];
-  const model=hasModel(provider,saved?.model)?saved.model:firstModel(provider);
-  return {provider,model,threads:new Map(),draft:'',projects:false,tasks:false,history:[],
-    connections:{},saved:[],managed:[],canManage:false,publicKey:'',keyEdit:false,keyBusy:false,keyNotice:'',keyError:false,
-    configured:[],status:'checking',waiting:false,feedback:'',check:0};
-}
-function switchModel(provider,id){
-  const c=chat,p=providerById(provider);
-  if(!session||!c||c.waiting||c.keyBusy||!p||!hasModel(p,id))return;
-  if(p===c.provider&&id===c.model){ai(false);return}
-  c.threads.set(threadId(c),c.history);
-  c.keyEdit=false;c.keyNotice='';c.keyError=false;
-  c.provider=p;c.model=id;c.history=c.threads.get(threadId(c))||[];
-  c.projects=false;c.tasks=false;c.feedback='';
-  state.aiChoice={provider:p.id,model:id};save();
-  ai(false);
-}
-function chooseProvider(id){
-  const p=providerById(id);
-  if(p)switchModel(id,firstModel(p));
-}
-function chooseModel(id){
-  if(!chat||chat.waiting||chat.keyBusy)return;
-  if(id==='other'&&chat.provider.id==='openrouter'){
-    chat.editing=true;refreshComposer(chat);$('routerEntry').hidden=false;$('routerInput').focus();
-    return;
-  }
-  switchModel(chat.provider.id,id);
-}
-function applyRouterModel(){
-  if(!chat||chat.provider.id!=='openrouter'||chat.waiting||chat.keyBusy)return;
-  const id=$('routerInput').value.trim();
-  if(!validRouterModel(id)){
-    $('routerHint').textContent='Use a model ID like meta-llama/llama-3.3-70b-instruct.';
-    return;
-  }
-  switchModel('openrouter',id);
-}
-function optionsFor(c){
-  const models={...c.provider.models};
-  if(c.provider.id==='openrouter'&&!Object.hasOwn(models,c.model))models[c.model]=c.model;
-  return Object.entries(models).map(([id,label])=>`<option value="${esc(id)}" ${id===c.model?'selected':''}>${esc(label)}</option>`).join('')+
-    (c.provider.id==='openrouter'?'<option value="other">More models by ID…</option>':'');
-}
-function newAIChat(){
-  const c=chat;
-  if(!session||!c||c.waiting||c.keyBusy)return;
-  if((c.draft.trim()||c.history.length)&&!confirm('Start a new chat for this model? This will clear its conversation and the current draft.'))return;
-  c.threads.delete(threadId(c));
-  c.history=[];c.draft='';c.projects=false;c.tasks=false;c.feedback='';ai(false);$('aiInput')?.focus();
-}
-function aiReady(c){return Boolean(c.provider.key)&&c.status==='ok'&&c.configured.includes(c.provider.id)}
-function aiLink(href,label){
-  return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
-}
-function keyGroup(c,id=c.provider.id){return c.connections[id]||{revision:'',keys:[]}}
-function activeKey(c){return keyGroup(c).keys[0]}
-function threadId(c){return [c.provider.id,c.model,activeKey(c)?.id||''].join('|')}
-function restoreThread(c,before){
-  if(before===threadId(c))return;
-  c.threads.set(before,c.history);
-  c.history=c.threads.get(threadId(c))||[];
-  c.projects=false;c.tasks=false;c.feedback='';
-  if(currentPage==='AI'&&$('aiTasks')){
-    $('aiTasks').checked=false;$('aiProjects').checked=false;
-  }
-}
-function providerOptions(c){
-  return aiProviders.map(p=>{
-    const count=keyGroup(c,p.id).keys.length;
-    const tag=!p.key?' (web)':count?' · '+count+(count===1?' key':' keys'):c.managed.includes(p.id)?' · Connected':'';
-    return `<option value="${p.id}" ${p===c.provider?'selected':''}>${esc(p.name)}${p.name===p.app?'':' · '+esc(p.app)}${tag}</option>`;
-  }).join('');
-}
-function connectionHelp(p){
-  if(!p.key)return '<p class="subtle">This service opens in a separate tab. Choose a model there.</p>';
-  return `<div id="aiSetup" hidden>
-    <div id="keyManage" hidden>
-      <div class="keyLine"><label for="activeKey">Active key</label>
-        <button id="keyAdd" class="textlink" onclick="editConnection('add')">＋ Add key</button></div>
-      <select class="select" id="activeKey" onchange="updateConnection('useKey', this.value)"></select>
-      <div class="keyTools">
-        <button id="keyRename" class="textlink" onclick="editConnection('rename')">Rename</button>
-        <button id="keyChange" class="textlink" onclick="editConnection('replace')">Replace key</button>
-        <button id="keyRemove" class="textlink" onclick="updateConnection('disconnect')">Disconnect</button>
-      </div>
-    </div>
-    <div id="keyEntry">
-      <div class="keyLine"><label for="keyName" id="keyNameLabel">Key name (optional)</label>
-        <span id="keyLink">${aiLink(p.console,'Get key')}</span></div>
-      <input id="keyName" class="select" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Personal or Work">
-      <div class="keyRow"><input id="providerKey" type="password" class="select" placeholder="Paste ${esc(p.name)} API key" aria-label="${esc(p.name)} API key" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore>
-      <button id="keySave" class="primary" onclick="updateConnection('saveKey')">Save key</button></div>
-      <div class="keyLine"><span id="keyHint"></span>
-        <button id="keyCancel" class="textlink" onclick="editConnection(false)" hidden>Cancel</button></div>
-    </div>
-    <p id="keyNotice" role="status" hidden></p>
-  </div>`;
-}
-function paintConnection(c){
-  const p=c.provider;
-  if(!p.key)return;
-  const ready=aiReady(c),keys=keyGroup(c).keys,current=keys[0],managed=c.managed.includes(p.id);
-  const canSave=c.status==='ok'&&c.canManage&&!managed&&!!c.publicKey;
-  const busy=c.keyBusy||c.waiting,rename=c.keyEdit==='rename',replace=c.keyEdit==='replace';
-  $('aiSetup').hidden=!canSave;
-  $('keyEntry').hidden=!!current&&!c.keyEdit;
-  $('keyManage').hidden=!current||!!c.keyEdit;
-  $('keyCancel').hidden=!current;
-  $('keyAdd').hidden=keys.length>=20;
-  const select=$('activeKey');
-  const menu=keys.map(k=>`<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('');
-  if(select.dataset.menu!==menu){select.innerHTML=menu;select.dataset.menu=menu}
-  select.value=current?.id||'';
-  select.disabled=busy||keys.length<2;
-  for(const id of ['keyAdd','keyChange','keyRename','keyRemove','keyCancel','keyName','providerKey','keySave'])$(id).disabled=busy;
-  $('keyNameLabel').textContent=rename?'Rename '+current?.name:replace?'Replace '+current?.name:'Key name (optional)';
-  $('keyHint').textContent=rename?'Only the label changes.':c.keyEdit==='add'?'The new key will be selected automatically.':'Keys are encrypted and saved to your account.';
-  $('providerKey').hidden=rename;$('keyLink').hidden=rename;
-  $('keySave').textContent=c.keyBusy?'Saving…':rename?'Save name':replace?'Replace':'Save key';
-  $('keyNotice').hidden=!c.keyNotice;
-  $('keyNotice').textContent=c.keyNotice;
-  $('keyNotice').dataset.error=String(c.keyError);
-  const status=({checking:'Checking connection…',error:'Connection unavailable. Press Check to retry.',restricted:'In-app replies are owner only'})[c.status];
-  $('aiStatus').textContent=status||(ready?(current?(keys.length===1?'1 key saved':'Using 1 of '+keys.length+' keys')+' for '+p.name:'API key configured'):
-    canSave?'Add a key for in-app replies':'Key setup unavailable. Press Check to retry.');
-  $('aiStatus').dataset.active=String(ready);
-}
-function editConnection(mode){
-  if(!chat||chat.keyBusy||chat.waiting)return;
-  chat.keyEdit=mode;chat.keyNotice='';chat.keyError=false;
-  $('keyName').value=mode==='rename'||mode==='replace'?activeKey(chat)?.name||'':'';
-  $('providerKey').value='';refreshComposer(chat);
-  if(mode)$(mode==='replace'?'providerKey':'keyName').focus();
-}
-function keyNameError(name){
-  if(!name)return '';
-  return !/^[\p{L}\p{N}_ .()'-]{1,24}$/u.test(name)||/^(sk-|gsk_|AIza|xai-|pplx-|bearer )/i.test(name)||
-    /^[\p{L}\p{N}_-]{18,}$/u.test(name)?'Use a short label like Work or Personal.':'';
-}
-
-function keyFormatError(id,value){
-  if(!/^[!-~]{12,440}$/.test(value)||/^https?:/i.test(value))return 'Paste the full API key, without a URL, quotes or spaces.';
-  const known={'sk-or-':'openrouter','sk-ant-':'anthropic','sk-proj-':'openai','sk-svcacct-':'openai','gsk_':'groq','pplx-':'perplexity','AIza':'google','xai-':'xai'};
-  for(const [prefix,expected] of Object.entries(known)){
-    if(value.startsWith(prefix)&&expected!==id)return 'This looks like a '+providerById(expected).name+' key. Change the provider first.';
-  }
-  return '';
-}
-async function sealConnection(publicKey,owner,provider,value){
-  const format={name:'RSA-OAEP',hash:'SHA-256'};
-  const key=await crypto.subtle.importKey('spki',decode64(publicKey),format,false,['encrypt']);
-  const label=new TextEncoder().encode('Nietzsche AI|'+owner+'|'+provider);
-  const bytes=new TextEncoder().encode(value);
-  try{
-    const sealed=await crypto.subtle.encrypt({name:'RSA-OAEP',label},key,bytes);
-    return encode64(new Uint8Array(sealed));
-  }finally{bytes.fill(0)}
-}
-async function updateConnection(action,selected){
-  const c=chat,p=c?.provider;
-  if(!session||!cloud?.user||!p?.key||c.waiting||c.keyBusy||c.status!=='ok'||!c.canManage||
-     !c.publicKey||c.managed.includes(p.id)||!['saveKey','useKey','disconnect'].includes(action))return;
-  const group=keyGroup(c),current=activeKey(c),input=$('providerKey'),label=$('keyName');
-  const payload={action,provider:p.id,revision:group.revision};
-  const warn=(message,field)=>{c.keyNotice=message;c.keyError=true;paintConnection(c);field.focus()};
-  if(action==='useKey'){
-    if(!current||selected===current.id||!group.keys.some(k=>k.id===selected))return;
-    payload.keyId=selected;
-  }else if(action==='disconnect'){
-    if(!current)return;
-    const next=group.keys[1];
-    if(!confirm('Disconnect “'+current.name+'” from '+p.name+' in Nietzsche OS?'+(next?' “'+next.name+'” will become active.':'')+' The key will still exist at '+p.name+'.'))return;
-    payload.keyId=current.id;payload.confirm=true;
-  }else{
-    const rename=c.keyEdit==='rename',replace=c.keyEdit==='replace';
-    if(current&&!c.keyEdit)return;
-    if((replace||rename)&&!current)return;
-    const name=label.value.trim();
-    const problem=keyNameError(name);
-    if(problem||(rename&&!name))return warn(problem||'Enter a key name.',label);
-    if(name&&group.keys.some(k=>k.name.toLowerCase()===name.toLowerCase()&&(!(rename||replace)||current.id!==k.id))){
-      return warn('That name is already used for '+p.name+'.',label);
-    }
-    if(name)payload.name=name;
-    if(rename||replace)payload.keyId=current.id;
-    if(rename)payload.action='renameKey';
-    else{
-      const error=keyFormatError(p.id,input.value.trim());
-      if(error)return warn(error,input);
-      if(name&&name===input.value.trim())return warn('Use a name that is different from your API key.',label);
-      payload.mode=replace?'replace':'add';
-      if(replace){
-        if(!confirm('Replace “'+current.name+'” for '+p.name+'? Your other keys will stay the same.'))return;
-        payload.confirm=true;
-      }
-    }
-  }
-  c.keyBusy=true;c.keyNotice='';c.keyError=false;++c.check;refreshComposer(c);
-  try{
-    if(payload.action==='saveKey'){
-      const encrypted=sealConnection(c.publicKey,cloud.user.$id,p.id,input.value.trim());
-      input.value='';
-      payload.sealed=await encrypted;
-    }
-    if(!session||chat!==c||p!==c.provider)return;
-    const result=await callAI(payload);
-    if(chat!==c||p!==c.provider)return;
-    const connection=result.connection;
-    if(result.provider!==p.id||!connection||!Array.isArray(connection.keys)||
-       result.saved!==!!connection.keys.length||(action!=='disconnect'&&!result.saved))throw Error('Unconfirmed change');
-    const previous=threadId(c);
-    c.connections[p.id]=connection;
-    for(const list of ['saved','configured']){
-      c[list]=c[list].filter(id=>id!==p.id);
-      if(result.saved)c[list].push(p.id);
-    }
-    restoreThread(c,previous);
-    c.keyEdit=false;c.feedback='';label.value='';input.value='';
-    if(currentPage==='AI')$('aiProvider').innerHTML=providerOptions(c);
-    const active=activeKey(c);
-    c.keyNotice=active?'“'+active.name+'” is now active for '+p.name+'.':'No saved keys for '+p.name+'.';
-  }catch(err){
-    if(chat!==c)return;
-    c.keyError=true;
-    if([401,403].includes(err.code))c.status='restricted';
-    if(err.refresh)c.status='error';
-    c.keyNotice=err.keyStatus===400?err.message:'Could not confirm the change. Press Check to refresh, then try again.';
-    if(err.refresh)c.feedback=c.keyNotice;
-  }finally{
-    c.keyBusy=false;
-    if(chat===c)paintChat(c);
-  }
-}
-
-const suggestions=[
-  'Help me decide what to work on today.',
-  'Turn my open tasks into a realistic plan for this week.',
-  'Draft a short progress update for my projects.'
-];
-function workspaceExcerpt(c){
-  const parts=[];
-  if(c.projects){
-    const lines=state.projects.map(p=>'- '+String(p.name).slice(0,130)+' · '+p.progress+'%');
-    parts.push('Projects\n'+(lines.join('\n')||'None'));
-  }
-  if(c.tasks){
-    const lines=state.tasks.filter(t=>!t.done).map(t=>'- '+String(t.title).slice(0,170)+' · '+String(prettyDate(t.due)).slice(0,30));
-    parts.push('Open tasks\n'+(lines.join('\n')||'None'));
-  }
-  const raw=parts.join('\n\n');
-  return raw.length>3300?raw.slice(0,3300)+'\n[Excerpt shortened]':raw;
-}
-function promptToCopy(c){
-  const context=workspaceExcerpt(c);
-  return c.draft.trim()+(context?'\n\nWorkspace reference\n'+context:'');
-}
-function recentTurns(c){
-  const turns=[];
-  let size=0;
-  for(let i=c.history.length-2;i>=0 && turns.length<6;i-=2){
-    const pair=c.history.slice(i,i+2).map(m=>({role:m.role,content:m.content.slice(0,4000)}));
-    size+=pair[0].content.length+pair[1].content.length;
-    if(size>12000)break;
-    turns.unshift(...pair);
-  }
-  return turns;
-}
-function ai(check=true){
-  if(!session||!cloud?.user)return;
-  const c=chat??=blankChat(),p=c.provider;
-  c.editing=false;
-  const sub=p.key?`<span id="aiModelName">${esc(chosenModel(c))}</span><span class="aiSep">·</span>${esc(p.name)}`:
-    `<span id="aiModelName">${esc(p.app)}</span><span class="aiSep">·</span>Web only`;
-  content.innerHTML=header('INTELLIGENCE','Nietzsche AI',sub,
-    '<button class="secondary" id="aiNew" onclick="newAIChat()">＋ New chat</button>')+`
-  <div class="aiLayout">
-    <section class="card aiControls">
-      <div class="cardhead"><h3>PROVIDER &amp; MODEL</h3><button class="iconbtn" id="aiCheck" onclick="checkAI(chat)" ${p.key?'':'hidden'}>Check</button></div>
-      <div class="body">
-        <div class="aiPickers">
-          <label>Provider<select class="select" id="aiProvider" onchange="chooseProvider(this.value)">
-          ${providerOptions(c)}
-          </select></label>
-          <label>Model<select class="select" id="aiModel" onchange="chooseModel(this.value)">${optionsFor(c)}</select></label>
-        </div>
-        ${p.id==='openrouter'?`<div id="routerEntry" hidden>
-          <label for="routerInput">OpenRouter model ID</label>
-          <input type="text" autocomplete="off" spellcheck="false" maxlength="145" class="select" id="routerInput" placeholder="organization/model">
-          <div class="actions"><button class="secondary" onclick="applyRouterModel()">Use model</button>
-          ${aiLink('https://openrouter.ai/models','Browse models')}
-          <button class="iconbtn" onclick="ai(false)">Cancel</button></div>
-          <p id="routerHint" role="status">Enter a text model ID. Never enter an API key here.</p></div>`:''}
-        <div class="aiConnection" ${p.key?'':'hidden'}><span id="aiStatus" role="status"></span></div>
-        ${connectionHelp(p)}
-      </div>
-    </section>
-    <section class="card aiCompose">
-      <div class="cardhead"><h3>CONVERSATION</h3><span id="aiMode" class="chip"></span></div>
-      <div class="body">
-        <div id="aiMessages" role="log" aria-live="polite" hidden></div>
-        <label class="aiQuestion" for="aiInput">What can I help with?</label>
-        <textarea id="aiInput" maxlength="4000" placeholder="Ask Nietzsche AI…"></textarea>
-        <div class="actions aiActions">
-          <button class="primary" id="aiSend" onclick="sendAI()" hidden>Send</button>
-          <a id="copyOpen" class="primary" href="${p.url}" target="_blank" rel="noopener noreferrer" onclick="copyForAI(event)">Copy &amp; open ${esc(p.app)} ↗</a>
-        </div>
-        <p id="aiFeedback" class="subtle" role="status"></p>
-        <details id="aiPreview"><summary>Preview prompt</summary>
-          <textarea aria-label="Prompt preview" readonly id="copyPreview"></textarea>
-          <button class="iconbtn" onclick="$('copyPreview').select()">Select text</button>
-          ${aiLink(p.url,'Open '+p.app)}
-        </details>
-        <div class="aiIdeas" id="aiIdeas"><h3>TRY A PROMPT</h3>
-        ${suggestions.map((t,i)=>`<button class="aiIdea" onclick="useSuggestion(${i})"><span>${esc(t)}</span><span aria-hidden="true">↗</span></button>`).join('')}</div>
-      </div>
-    </section>
-    <section class="card aiContext">
-      <div class="cardhead"><h3>WORKSPACE DETAILS</h3><span class="chip">Optional</span></div>
-      <div class="body">
-        <label class="aiOption"><input type="checkbox" id="aiProjects" ${c.projects?'checked':''}>Project names and progress <span>${state.projects.length}</span></label>
-        <label class="aiOption"><input type="checkbox" id="aiTasks" ${c.tasks?'checked':''}>Open tasks and due dates <span>${state.tasks.filter(t=>!t.done).length}</span></label>
-        <p class="subtle">Only checked details are added. Switching models or keys unchecks both options and keeps chats separate.</p>
-        <p class="subtle" id="aiExplain"></p>
-      </div>
-    </section>
-  </div>`;
-  if(p.key){
-    $('providerKey').value='';
-    $('keyName').value=['rename','replace'].includes(c.keyEdit)?activeKey(c)?.name||'':'';
-    $('keyName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(c.keyEdit==='rename')updateConnection('saveKey');else $('providerKey').focus()}};
-    $('providerKey').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();updateConnection('saveKey')}};
-  }
-  $('aiInput').value=c.draft;
-  $('aiInput').oninput=()=>{c.draft=$('aiInput').value;c.feedback='';refreshComposer(c)};
-  for(const [id,key] of [['aiProjects','projects'],['aiTasks','tasks']]){
-    $(id).onchange=()=>{c[key]=$(id).checked;c.feedback='';refreshComposer(c)};
-  }
-  paintChat(c);
-  if(check)checkAI(c);
-}
-function refreshComposer(c){
-  if(chat!==c||currentPage!=='AI'||!$('aiInput'))return;
-  const p=c.provider,ready=aiReady(c),webOnly=!p.key;
-  const copyHint='Paste into '+p.app+' and choose a model there. The model picker here controls in-app replies only.';
-  $('copyPreview').value=promptToCopy(c);
-  $('aiFeedback').textContent=c.feedback||(ready?'Send to '+p.name+(activeKey(c)?' with “'+activeKey(c).name+'”':'')+'. API charges may apply.':webOnly?'Paste and send on '+p.app+'.':copyHint);
-  $('aiMode').textContent=ready?'In app':'Web';
-  paintConnection(c);
-  $('aiExplain').textContent=ready?'Send includes up to three recent exchanges with this model. In-app chat history clears on reload or sign-out.':'The copied text stays on your clipboard until you replace it.';
-  $('copyOpen').className=ready?'secondary':'primary';
-  $('aiSend').hidden=!ready;
-  $('aiSend').disabled=c.waiting||c.keyBusy||!!c.keyEdit||c.editing||!c.draft.trim();
-  $('aiSend').textContent=c.waiting?'Waiting…':'Send';
-  for(const id of ['aiInput','aiProvider','aiProjects','aiTasks','aiNew','aiCheck'])$(id).disabled=c.waiting||c.keyBusy;
-  $('aiModel').disabled=c.waiting||c.keyBusy||webOnly;
-  $('aiIdeas').hidden=!!c.history.length||c.waiting;
-}
-function paintChat(c){
-  if(c!==chat||currentPage!=='AI'||!$('aiMessages'))return;
-  const box=$('aiMessages');
-  box.hidden=!c.history.length&&!c.waiting;
-  box.innerHTML=c.history.map(m=>`<div class="aiTurn"><b>${m.role==='user'?'You':'Nietzsche AI'}</b>${m.role==='assistant'?`<small>${esc(m.model)} · ${esc(c.provider.name)}</small>`:''}<p>${esc(m.content)}</p></div>`).join('')+
-    (c.waiting?'<p class="subtle">Waiting for '+esc(chosenModel(c))+'…</p>':'');
-  box.scrollTop=box.scrollHeight;refreshComposer(c);
-}
-function useSuggestion(i){
-  if(!chat||chat.waiting||!suggestions[i])return;
-  if(chat.draft.trim() && !confirm('Replace your draft with this suggestion?'))return;
-  chat.draft=suggestions[i];chat.feedback=i===0?'':'Choose which workspace details to include before sending.';
-  $('aiInput').value=chat.draft;refreshComposer(chat);$('aiInput').focus();
-}
-async function copyForAI(event){
-  const c=chat;
-  if(!c||!session||!c.draft.trim()||c.waiting){
-    event.preventDefault();if(c){c.feedback=c.waiting?'Wait for the current reply.':'Enter your question first.';refreshComposer(c);$('aiInput')?.focus()}
-    return;
-  }
-  // The link contains no workspace data or prompt. Start the clipboard operation
-  // during the click, before the browser follows the link in another tab.
-  try{
-    if(!navigator.clipboard?.writeText){event.preventDefault();throw Error('Clipboard unavailable')}
-    await navigator.clipboard.writeText(promptToCopy(c));
-    if(chat!==c)return;
-    c.feedback='Copied. Paste into '+c.provider.app+' and choose your model there.';
-  }catch{
-    if(chat!==c)return;
-    if($('aiPreview'))$('aiPreview').open=true;
-    c.feedback='Select and copy the preview, then open the provider link below.';
-  }
-  refreshComposer(c);
-}
-async function callAI(payload){
-  if(!cloud?.user || !session || !cloud.config.aiFunctionId)throw Error('Sign in to use in-app replies.');
-  const result=await timed(cloud.functions.createExecution({
-    functionId:cloud.config.aiFunctionId,method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(payload),async:false
-  }),32000);
-  let data;
-  try{data=JSON.parse(result.responseBody)}catch{throw Error('The in-app service returned no reply.')}
-  if(result.status==='failed'||result.responseStatusCode>=400||data.error){
-    const error=Error(data.error||'The in-app service is unavailable.');
-    error.notReady=data.ready===false;error.code=result.responseStatusCode;error.keyStatus=error.code;error.keyRejected=data.keyRejected===true;error.refresh=data.refresh===true;
-    throw error;
-  }
-  return data;
-}
-async function checkAI(c){
-  if(!session||!c||c.waiting||c.keyBusy)return;
-  const check=++c.check;
-  c.status='checking';c.keyNotice='';c.keyEdit=false;
-  if(c.provider.key&&$('providerKey')){$('providerKey').value='';$('keyName').value=''}
-  refreshComposer(c);
-  try{
-    const status=await callAI({action:'status'});
-    if(chat!==c||c.check!==check)return;
-    if(!Array.isArray(status.configured))throw Error('Provider status unavailable.');
-    const previous=threadId(c);
-    c.connections={};
-    for(const p of aiProviders){
-      const group=status.connections?.[p.id];
-      if(!p.key||!Array.isArray(group?.keys)||typeof group.revision!=='string')continue;
-      c.connections[p.id]={revision:group.revision,keys:group.keys.map(({id,name})=>({id,name}))};
-    }
-    c.configured=status.configured.filter(id=>providerById(id)?.key);
-    c.saved=Array.isArray(status.saved)?status.saved.filter(id=>c.configured.includes(id)):[];
-    c.managed=Array.isArray(status.managed)?status.managed.filter(id=>c.configured.includes(id)):[];
-    c.publicKey=typeof status.publicKey==='string'?status.publicKey:'';
-    c.canManage=status.canManage===true;
-    c.status='ok';c.feedback='';
-    restoreThread(c,previous);
-    if(currentPage==='AI')$('aiProvider').innerHTML=providerOptions(c);
-  }catch(err){
-    if(chat!==c||c.check!==check)return;
-    c.status=[401,403].includes(err.code)?'restricted':'error';c.configured=[];
-  }
-  paintChat(c);
-}
-async function sendAI(){
-  const c=chat;
-  if(!session||!c||!aiReady(c)||c.keyBusy||c.waiting||c.keyEdit||!c.draft.trim()||c.editing)return;
-  const prompt=c.draft.trim(),p=c.provider;
-  const request={provider:p.id,model:c.model,prompt,history:recentTurns(c),context:workspaceExcerpt(c)};
-  if(activeKey(c))request.keyId=activeKey(c).id;
-  c.keyNotice='';c.waiting=true;c.feedback='Sending to '+p.name+'…';paintChat(c);
-  try{
-    const result=await callAI(request);
-    if(chat!==c)return;
-    if(result.provider!==p.id||result.requestedModel!==c.model)throw Error('Unexpected model response. Refresh the page and try again.');
-    if(typeof result.text!=='string'||!result.text.trim())throw Error('The provider returned no text.');
-    c.history.push({role:'user',content:prompt},{role:'assistant',content:result.text,model:result.model||c.model});
-    c.draft='';c.feedback=result.incomplete?'The reply reached its length limit. Ask a follow-up to continue.':'';
-    if(currentPage==='AI'&&$('aiInput'))$('aiInput').value='';
-  }catch(err){
-    if(chat!==c)return;
-    if(err.refresh)c.status='error';
-    if(err.notReady){
-      c.configured=c.configured.filter(id=>id!==p.id);c.saved=c.saved.filter(id=>id!==p.id);
-    }
-    if(err.keyRejected&&c.saved.includes(p.id)){
-      c.keyError=true;c.keyNotice='Choose another key or replace this one.';
-    }
-    if([401,403].includes(err.code))c.status='restricted';
-    c.feedback=c.status==='restricted'?'Your account cannot use in-app replies.':err.message||'Could not send. Your question is still here.';
-  }finally{c.waiting=false;if(chat===c)paintChat(c)}
+function comingSoon(){
+  content.innerHTML=`<section class="comingSoon" aria-labelledby="comingTitle">
+    <svg aria-hidden="true" viewBox="0 0 192 152" fill="none">
+      <g stroke="currentColor" stroke-width=".9">
+        <circle cx="96" cy="76" r="69" opacity=".15"/>
+        <circle cx="96" cy="76" r="49" opacity=".32"/>
+        <ellipse cx="96" cy="76" rx="97" ry="26" transform="rotate(-23 96 76)" opacity=".48"/>
+      </g>
+      <g fill="currentColor">
+        <circle cx="158" cy="45.5" r="3"/><circle cx="49" cy="62" r="2"/>
+        <path d="M96 41C99 66 106 73 131 76C106 79 99 86 96 111C93 86 86 79 61 76C86 73 93 66 96 41Z"/>
+        <path d="M141 110l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+      </g>
+    </svg>
+    <p id="comingTitle">Nietzsche AI</p>
+    <h2>Coming soon</h2>
+  </section>`;
 }
 
 function openSearch(){if(!session||searchOpen)return;searchOpen=true;const d=document.createElement('div');d.className='palette';d.id='searchOverlay';d.innerHTML=`<div class="palettebox"><input id="searchInput" autofocus placeholder="Search or run a command…"><div class="palette-results" id="searchResults"></div></div>`;document.body.appendChild(d);d.onclick=e=>{if(e.target===d)closeSearch()};document.getElementById('searchInput').oninput=e=>search(e.target.value);search('');$('searchInput').focus()}function closeSearch(){document.getElementById('searchOverlay')?.remove();searchOpen=false}
