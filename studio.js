@@ -1,7 +1,7 @@
 // Nietzsche Studio shares the signed-in workspace save queue. Reports are parsed
 // in memory. Only the reviewed fields get saved, never raw prompts or weights.
 window.Studio=(()=>{
-  const apps={runs:['◫','Runs'],data:['▤','Datasets'],compare:['⇄','Compare'],notes:['✎','Lab book'],web:['◎','Research']};
+  const apps={runs:['◫','Runs'],data:['▤','Datasets'],compare:['⇄','Compare'],notes:['✎','Lab book'],web:['◎','Research'],monitor:['▥','Training Monitor']};
   let project='',top=1,positions={},cancelDrag=null;
   const get=id=>document.getElementById(id);
   const visible=()=>window.Studio&&typeof session!=='undefined'&&session&&currentPage==='Studio';
@@ -140,6 +140,7 @@ window.Studio=(()=>{
     if(k==='compare')comparison(body);
     if(k==='notes'||k==='data')records(k,body);
     if(k==='web')research(body);
+    if(k==='monitor')trainingMonitor(body);
   }
   const cta=(label,cmd)=>`<button class="gold" onclick="Studio.${cmd}">${label}</button>`;
   const empty=(title,detail)=>`<div class="labEmpty"><strong>${title}</strong><p>${detail}</p></div>`;
@@ -218,13 +219,32 @@ window.Studio=(()=>{
         logChange((data?'Dataset · ':'Lab note · ')+next.name);refresh(k);
       });
   }
+  function trainingMonitor(el){
+    if(!window.Sites?.monitorURL){el.textContent='Training monitor is unavailable. Reload Nietzsche and try again.';return}
+    if(Sites.native){
+      el.innerHTML='<div class="labEmpty"><strong>Private training monitor</strong><p>View live telemetry, full loss and accuracy history, and checkpoint comparisons. The monitor requires its own ChatGPT authorization.</p><button class="gold" id="secureMonitor">Open private monitor</button></div>';
+      get('secureMonitor').onclick=()=>{if(visible())Sites.go(Sites.monitorURL)};
+      return;
+    }
+    const frame=document.createElement('iframe');
+    frame.title='Nietzsche private training monitor';
+    frame.id='monitorBrowser';
+    frame.src='browser/?studio=1&tool=monitor&v=211';
+    frame.onVisit=()=>{
+      if(!visible()||!frame.isConnected)return;
+      focus('monitor');get('lab-monitor').classList.add('full');
+    };
+    frame.onfocus=()=>{if(visible()&&frame.isConnected)focus('monitor')};
+    el.classList.add('tabbedResearch');
+    el.replaceChildren(frame);
+  }
   function research(el){
     if(!window.Sites){el.textContent='Site controls unavailable. Reload and try again.';return}
     if(!Sites.native){
       const frame=document.createElement('iframe');
       frame.title='Nietzsche research browser';
       frame.id='researchBrowser';
-      frame.src='browser/?studio=1&v=210';
+      frame.src='browser/?studio=1&v=211';
       // Keep this frame mounted while using the dock or minimizing Research.
       // The same-origin browser UI creates a separate sandbox for each site.
       frame.onVisit=()=>{

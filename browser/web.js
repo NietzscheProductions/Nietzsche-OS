@@ -30,6 +30,7 @@ window.WebViews=(()=>{
   }
   function visit(tab,href,at){
     const u=new URL(href);
+    const isMonitor=!!Sites.monitorURL&&u.origin===new URL(Sites.monitorURL).origin;
     dispose(tab);
     if(at===undefined){
       tab.history=(tab.history||[]).slice(0,(tab.at??-1)+1);
@@ -37,11 +38,11 @@ window.WebViews=(()=>{
       if(tab.history.length>60)tab.history.shift();
       at=tab.history.length-1;
     }
-    tab.at=at;tab.url=href;tab.back=at>0;tab.forward=at<tab.history.length-1;
+    tab.at=at;tab.url=href;tab.title=isMonitor?'Training Monitor':'';tab.back=at>0;tab.forward=at<tab.history.length-1;
     const panel=tab.panel=node('section',null,'webPanel');
     panel.setAttribute('aria-label',u.host);views.append(panel);show(tab);
     const outer=window.frameElement;
-    if(outer?.id==='researchBrowser')outer.onVisit?.();
+    if(['researchBrowser','monitorBrowser'].includes(outer?.id))outer.onVisit?.();
     // The CSP source is constructed from a parsed, literal HTTPS host only.
     const canFrame=u.protocol==='https:' && /^[a-z0-9.-]+$/i.test(u.hostname)
       && u.origin!==location.origin;
@@ -54,7 +55,7 @@ window.WebViews=(()=>{
       const area=node('div',null,'helpArea'),card=node('section',null,'viewCard');
       const label=node('strong','NIETZSCHE   /   RESEARCH');
       const actions=node('div',null,'viewActions');
-      card.append(label,node('h2',u.hostname),node('p',message),actions);
+      card.append(label,node('h2',isMonitor?'Private training monitor':u.hostname),node('p',isMonitor?message+' The monitor uses a separate ChatGPT sign-in; Nietzsche OS never reads or copies its training data.':message),actions);
       area.append(card);panel.append(area);
       if(other)actions.append(button('Review '+other.host,()=>navigate(other.origin+'/',true),'pill'));
       if(canFrame)actions.append(button('Try in tab',embed));
@@ -71,9 +72,9 @@ window.WebViews=(()=>{
     function embed(){
       tab.request?.abort();
       panel.replaceChildren();
-      const status=node('div',null,'viewBar'),hint=node('span','Address bar shows the starting link');
+      const status=node('div',null,'viewBar'),hint=node('span',isMonitor?'Private monitor · separate ChatGPT sign-in':'Address bar shows the starting link');
       hint.title='The address and bookmark refer to the link you entered. Links inside this page may change the view.';
-      status.append(hint,button('Page not showing?',()=>help('Some sites block embedded views or require browser features. Try the original address again or open it separately.')),outside(href));
+      status.append(hint,button('Page not showing?',()=>help(isMonitor?'If the private monitor does not load, open it separately to sign in. Embedded sign-in can be blocked by the browser.':'Some sites block embedded views or require browser features. Try the original address again or open it separately.')),outside(href));
       // Apply a separate policy to each tab, so permission for one origin
       // does not allow a second site to silently take over that frame.
       const wrapper=node('iframe',null,'webSurface');
@@ -95,7 +96,9 @@ window.WebViews=(()=>{
       });
       const site=doc.createElement('iframe');
       site.title=u.hostname;
-      site.setAttribute('sandbox','allow-scripts allow-forms');
+      // The owner-approved private monitor needs its own origin for authenticated API calls.
+      // This exception is exact-origin only; the wrapper still disallows navigation elsewhere and the monitor cannot access the OS origin.
+      site.setAttribute('sandbox',isMonitor?'allow-scripts allow-forms allow-same-origin':'allow-scripts allow-forms');
       site.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; payment 'none'");
       site.referrerPolicy='no-referrer';
       site.style.cssText='display:block;width:100vw;height:100vh;border:0;background:white';

@@ -107,6 +107,7 @@
       b.onclick=e=>navigate(b.dataset.link,e.metaKey||e.ctrlKey||e.shiftKey);
       resources.append(b);
     }
+    const monitor=node('button','Training Monitor');monitor.dataset.link=Sites.monitorURL;monitor.onclick=e=>navigate(Sites.monitorURL,e.metaKey||e.ctrlKey||e.shiftKey);resources.append(monitor);
     WebViews.init(navigate);
   }
   $('search').onsubmit=e=>{e.preventDefault();navigate($('query').value)};
@@ -271,6 +272,8 @@
       selectTab(tabs[dest]);current.el.firstChild.focus();
     };
     newTab();
+    // This fixed tool route still calls the regular site-approval dialog.
+    if(new URLSearchParams(location.search).get('tool')==='monitor')navigate(Sites.monitorURL);
     return;
   }
   window.nativeEvent=(event)=>{

@@ -5,6 +5,7 @@ window.Sites=(()=>{
   const key='nietzsche.siteApprovals.v1';
   const native=!!(location.protocol==='file:'&&window.webkit?.messageHandlers?.nietzsche)||navigator.userAgent.includes('NietzscheStudio/');
   const own='https://nietzscheproductions.github.io';
+  const monitorURL='https://nietzsche-training-monitor.usa-groups-9315.chatgpt.site/';
   function read(){
     try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a.filter(s=>{try{return (new URL(s)).origin===s&&/^https?:/.test(s)}catch{return false}}):[]}catch{return []}
   }
@@ -51,5 +52,5 @@ window.Sites=(()=>{
     if(!native)refresh();
     const row=el('div','');row.append(btn('Done',()=>d.close()));d.prepend(row);d.showModal();
   }
-  return {go,settings,native};
+  return {go,settings,native,monitorURL};
 })();

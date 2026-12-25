@@ -139,14 +139,14 @@ test('JSON import validates IDs and lets the owner restore the previous snapshot
   await a.replaceWorkspace(okState('Imported'));assert.equal(a.run('state.projects[0].name'),'Imported');
   await a.restoreBackup();assert.equal(a.run('state.projects[0].name'),'R');
 });
-test('starts on dashboard, renders all 14 sections and compiles event handlers',async()=>{
+test('starts on dashboard, renders all 15 sections and compiles event handlers',async()=>{
   const a=await fake().start();assert.match(a.run('content.innerHTML'),/Good /);
   const routes=a.run('nav.map(n=>n[0]).concat(["Settings","Admin"])');
-  assert.equal(routes.length,14);
+  assert.equal(routes.length,15);
   for(const route of routes){
     a.show(route);
     const html=a.run('content.innerHTML');
-    if(route==='Studio')assert.match(html,/ML Studio/);else assert.ok(html.includes('<h2>'));
+    if(route==='Studio'||route==='Training Monitor')assert.match(html,/ML Studio/);else assert.ok(html.includes('<h2>'));
     for(const [,code] of html.matchAll(/on\w+="([^"]*)"/g))new Function('event',code);
   }
   assert.match(a.run('content.innerHTML'),/Administrator access required/);
@@ -279,4 +279,9 @@ test('Studio data round-trips safely in signed-in account backups',async()=>{
   assert.throws(()=>a.normalize({...valid,mlNotes:{}}));
   valid.mlRuns[0].accuracy=230;
   assert.throws(()=>a.normalize(valid));
+});
+
+test('private monitor route stays locked for guests and routes signed-in users to Studio',async()=>{
+ const api=fake();api.user=null;const guest=await api.start();guest.show('Training Monitor');assert.equal(guest.run('content.innerHTML'),'');
+ const owner=await fake().start();let opened='';owner.Studio.open=k=>{opened=k};owner.show('Training Monitor');assert.equal(opened,'monitor');assert.equal(owner.run('currentPage'),'Studio');assert.match(owner.run('content.innerHTML'),/Training Monitor/);
 });

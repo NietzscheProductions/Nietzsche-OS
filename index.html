@@ -191,7 +191,7 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.10.0'}
+.brand:after{content:'V2.11.0'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -202,9 +202,9 @@ button.metric{color:inherit;text-align:left}
 .comingSoon h2{margin:10px 0 0;font-size:clamp(35px,5vw,56px);line-height:1.12;letter-spacing:-.045em;font-weight:700}
 </style>
 <link rel="stylesheet" href="browser/policy.css">
-<link rel="stylesheet" href="studio.css?v=210">
-<script src="browser/policy.js?v=210"></script>
-<script src="studio.js?v=210"></script>
+<link rel="stylesheet" href="studio.css?v=211">
+<script src="browser/policy.js?v=211"></script>
+<script src="studio.js?v=211"></script>
 </head>
 <body>
 <section id="gate" aria-labelledby="gateTitle">
@@ -253,7 +253,7 @@ button.metric{color:inherit;text-align:left}
 <dialog id="editDialog" aria-labelledby="dialogTitle"></dialog>
 <div class="toast-stack" id="toasts" role="status"></div>
 <script>
-const nav=[['Dashboard','⌂'],['Studio','◈'],['Projects','▦'],['Tasks','✓'],['Calendar','◷'],['Files','□'],['Notes','✎'],['CRM','♢'],['Finance','$'],['Analytics','⌁'],['AI','✦'],['Automations','⚡']];
+const nav=[['Dashboard','⌂'],['Studio','◈'],['Training Monitor','▥'],['Projects','▦'],['Tasks','✓'],['Calendar','◷'],['Files','□'],['Notes','✎'],['CRM','♢'],['Finance','$'],['Analytics','⌁'],['AI','✦'],['Automations','⚡']];
 const navEl=document.getElementById('nav'),content=document.getElementById('content'),crumb=document.getElementById('crumb');navEl.innerHTML=nav.map(([n,i])=>`<button data-page="${n}">${i} ${n==='AI'?'Nietzsche AI':n}</button>`).join('');
 
 // Single owner for local state and the cloud write queue. One envelope per account.
@@ -627,7 +627,7 @@ async function openAccount(r,user,token=epoch){
   pendingLogin=null;connectionIssue='';
   $('loginCode').value='';$('loginEmail').value='';$('gateCopy').textContent='';$('gateError').textContent='';
   $('gate').hidden=true;$('shell').hidden=false;$('shell').inert=false;
-  show(location.hash==='#studio'?'Studio':'Dashboard');
+  show(location.hash==='#monitor'?'Training Monitor':location.hash==='#studio'?'Studio':'Dashboard');
   if(s.needsCache)await persist(s);
   if(s!==session)return;
   if(s.dirty && !s.conflict)queueSave(s);
@@ -926,6 +926,7 @@ function markPage(page){
 }
 function show(page){
   if(!session || !cloud?.user)return;
+  if(page==='Training Monitor'){if(currentPage!=='Studio')show('Studio');window.Studio?.open('monitor');return;}
   activeProject='';markPage(page);
   const render={Dashboard:dashboard,Studio:()=>window.Studio?Studio.desktop():notify("Studio unavailable","Reload and try again."),Projects:projects,Tasks:tasks,Calendar:calendar,Files:filesPage,Notes:notesPage,CRM:crm,Finance:finance,Analytics:analytics,AI:comingSoon,Automations:automations,Settings:settings,Admin:admin};
   (render[page]||dashboard)();renderStatus();
@@ -1200,7 +1201,7 @@ $('notify').onclick=()=>{
   else rows.forEach(r=>notify(r.title,r.items.map(i=>i.title).join(', ')));
 };
 
-window.addEventListener('hashchange',()=>{if(session&&location.hash==='#studio')show('Studio')});
+window.addEventListener('hashchange',()=>{if(session&&location.hash==='#studio')show('Studio');if(session&&location.hash==='#monitor')show('Training Monitor')});
 window.ready=boot();
 
 </script>
