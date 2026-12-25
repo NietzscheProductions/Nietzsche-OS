@@ -247,7 +247,7 @@ test('signed in notes, ledger, file contents, and reminders persist',async()=>{
 function execution(data,code=200){
   return {status:'completed',responseStatusCode:code,responseBody:JSON.stringify(data)};
 }
-async function chatApp(ready=true,reply=()=>execution({text:'Next step'})){
+async function chatApp(ready=true,reply=body=>execution({provider:body.provider,requestedModel:body.model,model:body.model+'-rev',text:'Next step'})){
   const api=fake(), requests=[];
   api.put({...okState('Studio'),tasks:[
     {id:'t1',title:'Open item',done:false},{id:'t2',title:'Past item',done:true}
@@ -255,10 +255,10 @@ async function chatApp(ready=true,reply=()=>execution({text:'Next step'})){
   api.sdk.Functions.prototype.createExecution=async args=>{
     assert.equal(args.functionId,'nietzsche-openai');
     const body=JSON.parse(args.body);requests.push(body);
-    return body.action==='status'?execution({ready}):reply(body);
+    return body.action==='status'?execution({configured:ready?['openai','anthropic','openrouter']:[]}):reply(body);
   };
   const a=await api.start();a.show('AI');await new Promise(setImmediate);
-  return {a,requests};
+  return {a,requests,api};
 }
 test('copying a prompt uses the selected fields only and requires no API key',async()=>{
   const {a,requests}=await chatApp(false);
@@ -268,9 +268,9 @@ test('copying a prompt uses the selected fields only and requires no API key',as
   a.navigator.clipboard={writeText:async text=>{copied=text}};
   a.run("chat.draft='Plan my day'");
   const event={preventDefault:()=>assert.fail('link should open')};
-  await a.copyForChatGPT(event);
+  await a.copyForAI(event);
   assert.equal(copied,'Plan my day');
-  a.run('chat.tasks=true');await a.copyForChatGPT(event);
+  a.run('chat.tasks=true');await a.copyForAI(event);
   assert.match(copied,/Open item/);assert.doesNotMatch(copied,/Past item|Studio|Body/);
   await a.sendAI();
   assert.deepEqual(requests,[{action:'status'}]);
@@ -278,14 +278,14 @@ test('copying a prompt uses the selected fields only and requires no API key',as
 test('without clipboard access the user can select the preview manually',async()=>{
   const {a}=await chatApp(false);
   a.run("chat.draft='Try this'");
-  let stopped=false;await a.copyForChatGPT({preventDefault(){stopped=true}});
+  let stopped=false;await a.copyForAI({preventDefault(){stopped=true}});
   assert.ok(stopped);assert.equal(a.run("$('aiPreview').open"),true);
   assert.equal(a.run("$('copyPreview').value"),'Try this');
 });
 test('in-app replies share only chosen context and at most three previous exchanges',async()=>{
   const {a,requests}=await chatApp();
   a.run("chat.draft='Hello'");await a.sendAI();
-  assert.deepEqual(requests[1],{prompt:'Hello',history:[],context:''});
+  assert.deepEqual(requests[1],{provider:'openai',model:'gpt-5.4-mini',prompt:'Hello',history:[],context:''});
   a.run("chat.projects=true;chat.draft='Progress'");await a.sendAI();
   assert.match(requests[2].context,/Studio/);assert.doesNotMatch(requests[2].context,/Open item|Body/);
   for(const draft of ['A','B','C']){
@@ -294,7 +294,7 @@ test('in-app replies share only chosen context and at most three previous exchan
   assert.equal(requests[5].history.length,6);
   assert.equal(requests[5].history[0].content,'Progress');
   assert.doesNotMatch(JSON.stringify(requests[5]),/Studio|Hello|Body/);
-  a.openAIChat();assert.equal(a.run('chat.history.length'),0);
+  a.newAIChat();assert.equal(a.run('chat.history.length'),0);
 });
 test('failed in-app requests preserve the unsent draft',async()=>{
   const {a}=await chatApp(true,()=>execution({error:'Try later'},429));
@@ -311,4 +311,62 @@ test('late replies after sign-out cannot enter another account',async()=>{
   resolve(execution({text:'Private reply'}));await sending;
   assert.equal(a.run('chat.history.length'),0);assert.equal(a.run('chat.draft'),'');
   assert.doesNotMatch(a.run("$('aiMessages').innerHTML"),/Private/);
+});
+
+test('the provider catalog matches the function package and all web links use HTTPS',async()=>{
+  const {a}=await chatApp();
+  const catalog=require('../functions/ai/providers.json');
+  assert.deepEqual(JSON.parse(a.run('JSON.stringify(aiProviders)')),catalog);
+  assert.equal(new Set(catalog.map(p=>p.id)).size,catalog.length);
+  for(const p of catalog){
+    assert.equal(new URL(p.url).protocol,'https:');
+    if(p.key)assert.equal(new URL(p.console).protocol,'https:');
+  }
+});
+test('switching models isolates chat history and remembers only the selection',async()=>{
+  const {a,requests,api}=await chatApp();
+  a.run("chat.draft='First question';chat.projects=true");await a.sendAI();
+  assert.match(a.run("$('aiMessages').innerHTML"),/Nietzsche AI.*gpt-5.4-mini-rev/);
+  a.run("chat.draft='Next question'");a.chooseProvider('anthropic');a.chooseModel('claude-sonnet-5-6');
+  assert.match(a.run('content.innerHTML'),/Nietzsche AI<.*Claude Sonnet 5.6/);
+  assert.equal(a.run('chat.projects'),false);
+  assert.equal(a.run('chat.draft'),'Next question');
+  await a.sendAI();
+  assert.deepEqual(requests[2],{prompt:'Next question',context:'',provider:'anthropic',model:'claude-sonnet-5-6',history:[]});
+  a.chooseModel('claude-haiku-5-5');assert.equal(a.run('chat.history.length'),0);
+  a.chooseProvider('openai');assert.equal(a.run('chat.history[0].content'),'First question');
+  a.chooseModel('gpt-5.5');await a.flush();
+  const saved=api.rows.get('a').state;
+  assert.doesNotMatch(saved,/First question|Next question|Next step/);
+  const fresh=await api.start();fresh.show('AI');
+  assert.equal(fresh.run('chat.model'),'gpt-5.5');assert.equal(fresh.run('chat.history.length'),0);
+});
+test('a missing key or website-only provider never falls back to an unrelated API',async()=>{
+  const {a,requests}=await chatApp();
+  for(const name of ['mistral','google','copilot','meta']){
+    a.chooseProvider(name);a.run("chat.draft='Keep private'");await a.sendAI();
+    assert.equal(a.run("$('aiSend').hidden"),true);
+  }
+  assert.deepEqual(requests,[{action:'status'}]);
+});
+test('a custom OpenRouter model must be explicitly applied and cannot set an endpoint',async()=>{
+  const {a,requests}=await chatApp();
+  a.chooseProvider('openrouter');a.chooseModel('other');a.run("chat.draft='Try it'");
+  a.run("$('routerInput').value='https://example.org'");a.applyRouterModel();await a.sendAI();
+  assert.equal(requests.length,1);
+  a.run("$('routerInput').value='publisher/chat-model:free'");a.applyRouterModel();await a.sendAI();
+  assert.equal(requests[1].model,'publisher/chat-model:free');assert.equal(requests[1].provider,'openrouter');
+});
+test('changing models during a reply cannot relabel it',async()=>{
+  let finish;
+  const {a}=await chatApp(true,()=>new Promise(r=>finish=r));
+  a.run("chat.draft='Hello'");const pending=a.sendAI();a.chooseProvider('anthropic');
+  assert.equal(a.run('chat.provider.id'),'openai');
+  finish(execution({provider:'openai',requestedModel:'gpt-5.4-mini',text:'Hi',model:'rev1'}));
+  await pending;assert.equal(a.run('chat.history[1].model'),'rev1');
+});
+test('model preferences in imported backups cannot inject markup or unknown routes',async()=>{
+  const api=fake();api.put({...okState(),aiChoice:{provider:'openrouter',model:'<script>'}});
+  const a=await api.start();a.show('AI');
+  assert.equal(a.run('chat.model'),'meta-llama/llama-3.3-70b-instruct');
 });
