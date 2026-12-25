@@ -2,33 +2,43 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const url='https://nietzsche-training-monitor.usa-groups-9315.chatgpt.site/';
+const origin='https://nietzsche-training-monitor.usa-groups-9315.chatgpt.site';
 function fixture(){
- const all=[];
+ const all=[],listeners=new Map(),posts=[];
+ const content={classList:{toggle(){},remove(){}}};
+ let renderHost,request,refreshes=0,disposed=0;
  function node(tag){
-  const e={tag,children:[],attrs:{},style:{},isConnected:true,textContent:'',append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children.forEach(c=>c.isConnected=false);this.children=xs},setAttribute(k,v){this.attrs[k]=v},addEventListener(t,fn){this.events??={};this.events[t]=fn}};
-  if(tag==='iframe'){e.contentWindow={events:{},addEventListener(t,fn){this.events[t]=fn}};e.contentDocument={head:node('head'),body:node('body'),createElement:node,addEventListener(){}}}
+  const e={tag,children:[],attrs:{},style:{},isConnected:true,textContent:'',append(...xs){xs.forEach(x=>x.parent=this);this.children.push(...xs)},remove(){this.isConnected=false;if(this.parent)this.parent.children=this.parent.children.filter(x=>x!==this)},setAttribute(k,v){this.attrs[k]=v}};
+  if(tag==='iframe')e.contentWindow={postMessage:(m,o)=>posts.push({m,o,frame:e})};
   all.push(e);return e;
  }
- const ctx=vm.createContext({URL,document:{createElement:node},window:{}});
+ const ctx=vm.createContext({URL,crypto:require('node:crypto').webcrypto,setTimeout,clearTimeout,document:{createElement:node,getElementById:()=>content}});
+ ctx.window=ctx;ctx.addEventListener=(key,f)=>listeners.set(key,f);ctx.removeEventListener=key=>listeners.delete(key);
+ ctx.NietzscheMonitorDashboard={mount:(h,r)=>{renderHost=h;request=r;return {refresh(){refreshes++},dispose(){disposed++}}}};
  vm.runInContext(read('monitor-page.js'),ctx);
- return {all,ctx,area:node('section'),status:node('p'),sign:node('a'),reload:node('button')};
+ const area=node('section'),status=node('p'),sign=node('a'),reload=node('button');
+ ctx.MonitorPage.mount(area,status,sign,reload);
+ return {ctx,area,status,sign,reload,posts,listeners,get request(){return request},get renderHost(){return renderHost},get refreshes(){return refreshes},get disposed(){return disposed}};
 }
-test('the standard OS page directly mounts the fixed private dashboard, without browser chrome or popup',()=>{
- const {ctx,all,area,status,sign,reload}=fixture();ctx.window.MonitorPage.mount(area,status,sign,reload);
- const wrapper=area.children[0],frame=wrapper.contentDocument.body.children[0];
- assert.equal(wrapper.title,'Nietzsche Training Monitor');assert.equal(frame.src,url);
- assert.equal(frame.attrs.sandbox,'allow-scripts allow-forms allow-same-origin');assert.equal(frame.referrerPolicy,'no-referrer');
- assert.equal(sign.href,url);assert.equal(sign.target,'_blank');assert.equal(sign.rel,'noopener noreferrer');
- assert.ok(all.some(e=>e.tag==='meta'&&e.content.endsWith('frame-src '+new URL(url).origin)));
- assert.equal(area.children.length,1);assert.match(status.textContent,/Private monitor/);
+test('native page mounts actual UI host, with only a hidden, read-only data channel',()=>{
+ const f=fixture(),frame=f.area.children.find(e=>e.tag==='iframe');
+ assert.equal(f.renderHost.tag,'div');assert.equal(f.renderHost.className,'native-monitor-view');
+ assert.equal(frame.src,origin+'/native-bridge');assert.equal(frame.hidden,true);assert.equal(frame.attrs['aria-hidden'],'true');
+ assert.equal(frame.attrs.sandbox,'allow-scripts allow-same-origin');assert.equal(frame.referrerPolicy,'no-referrer');
+ assert.equal(f.sign.href,origin+'/');assert.equal(f.sign.target,'_blank');assert.equal(f.sign.rel,'noopener noreferrer');
+ f.ctx.MonitorPage.unmount();assert.equal(f.disposed,1);assert.equal(f.area.children.length,0);assert.equal(f.listeners.has('message'),false);
 });
-test('login status is accepted only from the exact private frame; reload replaces only its frame',()=>{
- const {ctx,area,status,sign,reload}=fixture();ctx.window.MonitorPage.mount(area,status,sign,reload);
- const prior=area.children[0],frame=prior.contentDocument.body.children[0],emit=prior.contentWindow.events.message;
- const evt={origin:new URL(url).origin,source:frame.contentWindow,data:{type:'openai-sites-login-required'}};
- emit({...evt,origin:'https://other.test'});emit({...evt,source:{}});assert.match(status.textContent,/Private monitor/);
- emit(evt);assert.match(status.textContent,/sign-in required/);
- reload.onclick();assert.equal(area.children.length,1);assert.notEqual(area.children[0],prior);assert.equal(prior.isConnected,false);assert.match(status.textContent,/Private monitor/);
- emit(evt);assert.match(status.textContent,/Private monitor/);
+test('data connection validates origin, source, and request id; only fixed read paths and no data after unmount',async()=>{
+ const f=fixture(),frame=f.area.children[0],emit=f.listeners.get('message');
+ const ready={origin,source:frame.contentWindow,data:{type:'nietzsche-monitor-ready',protocol:1}};
+ emit({...ready,origin:'https://evil.invalid'});emit({...ready,source:{}});assert.match(f.status.textContent,/Connecting/);
+ emit(ready);assert.match(f.status.textContent,/authenticated/);
+ const forbidden=await f.request('/api/anything',{});assert.equal(forbidden.ok,false);assert.equal(f.posts.length,0);
+ const request=f.request('/api/live',{body:'{}'});await Promise.resolve();const sent=f.posts.at(-1);assert.equal(sent.o,origin);assert.equal(sent.m.path,'/api/live');
+ emit({origin,source:{},data:{type:'nietzsche-monitor-result',id:sent.m.id,ok:true,status:200,data:{status:'success',heartbeat:{epoch:999}}}});
+ emit({origin,source:frame.contentWindow,data:{type:'nietzsche-monitor-result',id:sent.m.id,ok:true,status:200,data:{status:'success',heartbeat:{epoch:12}}}});
+ assert.equal((await (await request).json()).heartbeat.epoch,12);
+ emit({origin,source:frame.contentWindow,data:{type:'openai-sites-login-required'}});const denied=await f.request('/api/live');assert.equal(denied.status,401);assert.match(f.status.textContent,/sign-in required/i);
+ f.reload.onclick();assert.equal(f.refreshes,1);assert.equal(frame.isConnected,false);
+ f.ctx.MonitorPage.unmount();assert.equal((await f.request('/api/live')).ok,false);
 });

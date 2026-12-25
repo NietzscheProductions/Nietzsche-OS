@@ -1,44 +1,82 @@
 'use strict';
-// The private monitor remains a separate, authenticated origin. This OS page
-// embeds it directly in the content pane, without a browser or Studio window.
+// Only the private host authenticates and reads Drive. This data-only channel
+// is hidden and carries projected JSON, never credentials, HTML or model files.
 window.MonitorPage=(()=>{
-  const monitor='https://nietzsche-training-monitor.usa-groups-9315.chatgpt.site/';
-  const origin=new URL(monitor).origin;
-  const permissions="camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; payment 'none'";
-  function mount(area,status,signIn,reload){
-    signIn.href=monitor;signIn.target='_blank';signIn.rel='noopener noreferrer';signIn.referrerPolicy='no-referrer';
-    function load(){
-      if(!area.isConnected)return;
-      status.textContent='Private monitor · sign in with ChatGPT if required';
-      area.replaceChildren();
-      const wrapper=document.createElement('iframe');
-      wrapper.className='monitor-frame';wrapper.title='Nietzsche Training Monitor';wrapper.referrerPolicy='no-referrer';
-      wrapper.setAttribute('allow',permissions);
-      area.append(wrapper);
-      const doc=wrapper.contentDocument;
-      if(!doc||!wrapper.contentWindow){
-        status.textContent='The browser could not initialize the embedded monitor. Use Sign in or reload this page.';
-        return;
-      }
-      const policy=doc.createElement('meta');
-      policy.httpEquiv='Content-Security-Policy';
-      policy.content="default-src 'none'; base-uri 'none'; form-action 'none'; frame-src "+origin;
-      doc.head.append(policy);doc.body.style.margin='0';doc.body.style.background='#0b1524';
-      const frame=doc.createElement('iframe');
-      frame.title='Private Nietzsche training dashboard';
-      frame.setAttribute('sandbox','allow-scripts allow-forms allow-same-origin');
-      frame.setAttribute('allow',permissions);
-      frame.referrerPolicy='no-referrer';frame.style.cssText='display:block;width:100vw;height:100vh;border:0;background:#0b1524';
-      wrapper.contentWindow.addEventListener('message',event=>{
-        if(!wrapper.isConnected||event.origin!==origin||event.source!==frame.contentWindow||event.data?.type!=='openai-sites-login-required')return;
-        status.textContent='ChatGPT sign-in required. Select Sign in, then reload the monitor here.';
-      });
-      doc.addEventListener('securitypolicyviolation',event=>{
-        if(wrapper.isConnected&&event.effectiveDirective==='frame-src')status.textContent='This monitor requested another site. Use Sign in if authentication is required, then reload here.';
-      });
-      frame.src=monitor;doc.body.append(frame);
-    }
-    reload.onclick=load;load();
+ const monitor='https://nietzsche-training-monitor.usa-groups-9315.chatgpt.site/';
+ const origin=new URL(monitor).origin;
+ const allowed=new Set(['/api/snapshot','/api/live','/api/history']);
+ let mounted=null;
+ const response=(ok,status,data)=>({ok,status,json:async()=>data});
+ const authError=()=>response(false,401,{status:'reauthentication_required',message:'Sign in to the private monitor, then reconnect here.',connect:true});
+ const unavailable=()=>response(false,502,{status:'upstream_error',message:'Private data connection unavailable. Reconnect and try again.'});
+ function transport(area,status){
+  let frame=null,state='connecting',closed=false,waiting=new Set(),pending=new Map(),sequence=0;
+  const nonce=crypto.randomUUID();
+  function settle(next){
+   state=next;
+   status.textContent=next==='ready'?'Private data connection authenticated':next==='auth'?'ChatGPT sign-in required. Sign in, then select Reconnect.':'Connecting to the private data service…';
+   for(const w of waiting){clearTimeout(w.timer);w.resolve(next)}waiting.clear();
+   if(next==='auth'){for(const [id,p] of pending){clearTimeout(p.timer);p.resolve(authError());pending.delete(id)}}
   }
-  return {mount};
+  function listener(event){
+   if(closed||!frame||event.origin!==origin||event.source!==frame.contentWindow||!event.data||typeof event.data!=='object')return;
+   const m=event.data;
+   if(m.type==='openai-sites-login-required'){settle('auth');return}
+   if(m.type==='nietzsche-monitor-ready'&&m.protocol===1){settle('ready');return}
+   if(m.type!=='nietzsche-monitor-result'||typeof m.id!=='string')return;
+   const p=pending.get(m.id);if(!p)return;
+   if(!m.data||typeof m.data!=='object'||typeof m.data.status!=='string'||typeof m.ok!=='boolean'||!Number.isInteger(m.status))return;
+   pending.delete(m.id);clearTimeout(p.timer);p.resolve(response(m.ok,m.status,m.data));
+   if(m.status===401||m.data.connect===true)settle('auth');
+  }
+  window.addEventListener('message',listener);
+  function disconnect(){
+   if(frame){frame.remove();frame=null}
+   for(const w of waiting){clearTimeout(w.timer);w.resolve('closed')}waiting.clear();
+   for(const [id,p] of pending){clearTimeout(p.timer);p.resolve(unavailable());pending.delete(id)}
+  }
+  function reconnect(){
+   if(closed)return;
+   disconnect();state='connecting';status.textContent='Connecting to the private data service…';
+   frame=document.createElement('iframe');frame.hidden=true;frame.tabIndex=-1;frame.title='Private monitor data connection';
+   frame.setAttribute('aria-hidden','true');frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+   frame.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; payment 'none'");
+   frame.referrerPolicy='no-referrer';frame.loading='eager';
+   frame.onload=()=>{if(!closed&&frame?.contentWindow)frame.contentWindow.postMessage({type:'nietzsche-monitor-hello'},origin)};
+   frame.src=monitor+'native-bridge';area.append(frame);
+  }
+  function readiness(){
+   if(closed)return Promise.resolve('closed');
+   if(state!=='connecting')return Promise.resolve(state);
+   return new Promise(resolve=>{const w={resolve,timer:0};w.timer=setTimeout(()=>{waiting.delete(w);status.textContent='Private connection not confirmed. Reconnect or sign in.';resolve('timeout')},12000);waiting.add(w)});
+  }
+  async function request(path,options={}){
+   if(!allowed.has(path))return unavailable();
+   const ready=await readiness();if(ready==='auth')return authError();if(ready!=='ready'||closed||!frame?.contentWindow)return unavailable();
+   let body={};try{body=options.body?JSON.parse(options.body):{}}catch{return unavailable()}
+   const id=nonce+'-'+(++sequence),revision=options.headers?.['X-Snapshot-Revision'];
+   return new Promise(resolve=>{
+    const timer=setTimeout(()=>{pending.delete(id);resolve(unavailable())},29000);
+    pending.set(id,{resolve,timer});
+    try{frame.contentWindow.postMessage({type:'nietzsche-monitor-request',id,path,body,revision},origin)}
+    catch{clearTimeout(timer);pending.delete(id);resolve(unavailable())}
+   });
+  }
+  function close(){closed=true;disconnect();window.removeEventListener('message',listener)}
+  reconnect();return {request,reconnect,close};
+ }
+ function unmount(){if(mounted){mounted.dispose();mounted=null}}
+ function mount(area,status,signIn,reload){
+  unmount();signIn.href=monitor;signIn.target='_blank';signIn.rel='noopener noreferrer';signIn.referrerPolicy='no-referrer';
+  const data=transport(area,status),host=document.createElement('div');host.className='native-monitor-view';area.append(host);
+  if(!window.NietzscheMonitorDashboard){status.textContent='Monitor interface unavailable. Reload Nietzsche OS.';data.close();return}
+  const content=document.getElementById('content');
+  let dashboard;try{dashboard=NietzscheMonitorDashboard.mount(host,data.request,critical=>content.classList.toggle('monitorCritical',critical),monitor)}
+  catch(e){data.close();host.remove();throw e}
+  reload.onclick=()=>{data.reconnect();dashboard.refresh()};
+  const observer=typeof MutationObserver==="function"?new MutationObserver(()=>{if(!area.isConnected)unmount()}):null;
+  observer?.observe(document.body,{childList:true,subtree:true});
+  mounted={dispose(){observer?.disconnect();dashboard.dispose();data.close();content.classList.remove('monitorCritical');host.remove()}};
+ }
+ return {mount,unmount};
 })();

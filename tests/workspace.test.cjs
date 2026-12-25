@@ -360,7 +360,7 @@ test('monitor initialization failure leaves a verified workspace usable and allo
   a.location.hash='#monitor';
   await a.boot();
   assert.equal(a.document.getElementById('gate').hidden,true);
-  assert.match(a.document.getElementById('monitorStatus').textContent,/Reload monitor/);
+  assert.match(a.document.getElementById('monitorStatus').textContent,/Reconnect/);
   let retries=0;
   a.MonitorPage.mount=()=>retries++;
   a.document.getElementById('monitorReload').onclick();
