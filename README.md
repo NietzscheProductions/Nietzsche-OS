@@ -1,8 +1,19 @@
-# Nietzsche OS 2.16.1
+# Nietzsche OS 2.17.0
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
 Enter your email address and select **Send sign-in code**. Type the six digits from your email into Nietzsche OS. The same email opens the same workspace on another device. A new account starts with an empty workspace. Use **Account → Sign out** when you finish on a shared device.
+
+## Automations
+
+[Open Automations](https://nietzscheproductions.github.io/Nietzsche-OS/?v=217#automations) and select a template or **New automation**. Choose a trigger and action, then review the live preview. Clear **Enable on save** to keep a rule paused. Existing reminders continue to work. Templates stay inactive until you save and enable them.
+
+- Match task deadlines or completions, calendar dates, deal stages, deals without open follow-ups, contact statuses, due CRM follow-ups or evaluated runs saved in ML Studio. The live Training Monitor feed stays separate. Filter by text or source project where available.
+- Show a reminder on the dashboard, create a task, schedule an event or raise an open task’s priority. A task created for a CRM record is a linked follow-up. Task and event titles accept `{name}`, `{date}`, `{project}` and, for saved evaluations, `{epoch}`. Tasks are created immediately with the selected due date.
+- Use daily, weekday or weekly schedules in the current device’s local time. Checks run at sign-in, on edits, when the tab becomes visible and about once a minute while it is visible. Keep the app open and signed in. A late start can run today’s schedule, but past days are skipped. There is no background service or external messaging.
+- **Preview** shows matches without changing them. **Run now** applies pending actions once, even for a paused rule. **Check now** evaluates all active rules. **Run history** links to the resulting task or event. Reminders display current matches without adding history entries.
+
+A rule acts once per matching record and occurrence, such as a due date, deal stage, evaluated epoch or scheduled day. Renaming an item or reloading the app does not replay that action. Generated tasks and events can appear in reminders but cannot trigger further writes. More than 25 pending actions for a rule require review. Open **Preview** to apply a batch of 25 and pause for review, or narrow the rule. A sync conflict pauses automatic changes. Importing a JSON file pauses rules that can make changes until you explicitly enable them again.
 
 ## CRM
 
@@ -70,7 +81,7 @@ The Nietzsche AI tab displays **Coming soon**. Opening it makes no provider requ
 
 No build step is needed. See [Appwrite setup](APPWRITE-SETUP.md) for hosting requirements. Run `node --test tests/*.test.cjs` on Node.js 24. These offline tests simulate Appwrite, browser storage and DOM controls. No credentials are required. With Python Playwright and its Chromium and WebKit browsers installed, run `python3 tests/web_tabs.py` for offline browser tests.
 
-Run `python3 tests/crm_browser.py` with Python Playwright and Chromium to exercise CRM in a simulated signed-in workspace. Set `CHROMIUM_PATH` if using a local browser executable.
+Run `python3 tests/automations_browser.py` for the automation editor, preview, CRM follow-ups, reminders, schedule, run history and backup import checks. Run `python3 tests/crm_browser.py` with Python Playwright and Chromium to exercise CRM in a simulated signed-in workspace. Set `CHROMIUM_PATH` if using a local browser executable.
 
 Run `python3 tests/studio_training.py` with Python Playwright for the automatic feed, history, private sign-in and workspace cleanup tests. Set `CHROMIUM_PATH` for a local executable and `WEBKIT_PATH` to include WebKit. The tests simulate both accounts and all training data.
 

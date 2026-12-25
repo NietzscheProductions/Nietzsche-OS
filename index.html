@@ -191,7 +191,7 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.16.1'}
+.brand:after{content:'V2.17.0'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -215,6 +215,8 @@ button.metric{color:inherit;text-align:left}
 <script src="studio-training.js?v=2160"></script>
 <link rel="stylesheet" href="crm.css?v=215">
 <script src="crm.js?v=215"></script>
+<link rel="stylesheet" href="automations.css?v=217">
+<script src="automations.js?v=217"></script>
 </head>
 <body>
 <section id="gate" aria-labelledby="gateTitle">
@@ -279,7 +281,7 @@ function normalize(value) {
   if (!value || !Array.isArray(value.projects) || !Array.isArray(value.tasks))
     throw Error('Choose a workspace JSON file with projects and tasks.');
   const next = clone(value);
-  for(const key of [...groups,...['mlRuns','mlData','mlNotes'].filter(k=>k in next)]){
+  for(const key of [...groups,...['mlRuns','mlData','mlNotes','automationRuns'].filter(k=>k in next)]){
     if(!(key in next)) next[key]=[];
     if(!Array.isArray(next[key])) throw Error('Invalid list in backup — '+key);
     const seen=new Set();
@@ -291,10 +293,12 @@ function normalize(value) {
       if(!item || typeof item!=='object' || typeof item.id!=='string' || !/^[\w.-]+$/.test(item.id) || seen.has(item.id))
         throw Error('Missing, duplicated or invalid ID in '+key+'.');
       seen.add(item.id);
-      const label = ['notes','tasks','events','transactions','rules'].includes(key) ? 'title' : 'name';
+      const label = ['notes','tasks','events','transactions','rules','automationRuns'].includes(key) ? 'title' : 'name';
       if(typeof item[label]!=='string') throw Error('Invalid entry in '+key+'.');
       for(const [field,v] of Object.entries(item))
         if(v!==null && typeof v==='object') throw Error('Unexpected field in '+key+' — '+field);
+      if(key==='automationRuns' && ['sourceKey','ruleId','source','action','day','description','created','resultId'].some(f=>typeof item[f]!=='string'))
+        throw Error('Invalid automation history entry.');
       if(key.startsWith('ml')){
         if(typeof item.projectId!=='string')throw Error('Invalid studio project reference.');
         if(key==='mlRuns')for(const field of ['accuracy','loss','rate','perplexity','epoch']){
@@ -328,7 +332,7 @@ function notify(title,message=''){
 const toast=notify;
 function resetView(){
   window.MonitorPage?.unmount?.();
-  window.CRM?.reset();window.Studio?.reset();document.querySelectorAll('dialog.siteChoice').forEach(d=>d.close());
+  window.Workflows?.reset();window.CRM?.reset();window.Studio?.reset();document.querySelectorAll('dialog.siteChoice').forEach(d=>d.close());
   content.classList.remove('studioView');
   activeProject='';window.activeNoteId=null;window.noteProject='';window.calendarProject='';window.currentFolder='';
   closeSearch();closeProjectModal();$('profileMenu')?.remove();
@@ -405,9 +409,10 @@ function persist(s){
   }).finally(()=>{s.writing--;if(s===session)renderStatus()});
   return s.chain;
 }
-function save(){
+function save(checkRules=true){
   const s=session;
   if(!s || !cloud?.user)return Promise.resolve(false);
+  if(checkRules===true)window.Workflows?.check();
   s.changed++;s.changedAt=new Date().toISOString();s.value=state;s.dirty=true;
   if(s.block){s.unsaved=true;renderStatus();return Promise.resolve(false)}
   const saved=persist(s);renderStatus();
@@ -638,7 +643,8 @@ async function openAccount(r,user,token=epoch){
   pendingLogin=null;connectionIssue='';
   $('loginCode').value='';$('loginEmail').value='';$('gateCopy').textContent='';$('gateError').textContent='';
   $('gate').hidden=true;$('shell').hidden=false;$('shell').inert=false;
-  show(location.hash==='#crm'?'CRM':location.hash==='#monitor'?'Training Monitor':location.hash==='#studio'?'Studio':'Dashboard');
+  window.Workflows?.tick(true);
+  show(location.hash==='#automations'?'Automations':location.hash==='#crm'?'CRM':location.hash==='#monitor'?'Training Monitor':location.hash==='#studio'?'Studio':'Dashboard');
   if(s.needsCache)await persist(s);
   if(s!==session)return;
   if(s.dirty && !s.conflict)queueSave(s);
@@ -662,6 +668,7 @@ async function verifySession(s){
     if(s===session){
       if(!document.hidden){$('shell').hidden=false;$('shell').inert=busy;$('gate').hidden=true;$('editDialog').hidden=false;window.Studio?.syncTraining?.()}
       watch(s);
+      window.Workflows?.tick();
     }
   }
 }
@@ -832,12 +839,14 @@ async function snapshot(s,value){
   if(s!==session)throw Error("Account changed.");
   localStorage.setItem(backupKey(s),backup);
 }
-async function replaceWorkspace(next){
+async function replaceWorkspace(next,fromFile=false){
   const s=session;
   if(s.conflict)throw Error('Resolve the cloud conflict first.');
   next=normalize(next);
-
-  if(!confirm('Replace the open workspace with '+next.projects.length+' projects and '+next.tasks.length+' tasks? A backup will be kept in this browser.'))return;
+  const pause=fromFile && next.rules.some(r=>r.enabled && r.action && r.action!=='Show reminder');
+  if(pause)for(const r of next.rules)if(r.action && r.action!=='Show reminder')r.enabled=false;
+  if(!confirm('Replace the open workspace with '+next.projects.length+' projects and '+next.tasks.length+' tasks? A backup will be kept in this browser.'+
+      (pause?' Imported automations that make changes will start paused.':'')))return;
   await snapshot(s,state);
   if(s!==session)return;
   const old=state,previous={...s};
@@ -858,7 +867,7 @@ function importWorkspace(){
       const file=input.files?.[0];if(!file)return;
       const incoming=JSON.parse(await file.text());
       if(s!==session || busy)throw Error('Workspace changed. Select the file again.');
-      await exclusive(()=>replaceWorkspace(incoming));
+      await exclusive(()=>replaceWorkspace(incoming,true));
     }catch(err){notify('Import stopped',err.message)}
   };
   input.click();
@@ -1009,7 +1018,7 @@ function dashboard(){
 }
 function returnToWork(defaultPage){
   if(activeProject && viewProject(activeProject))openProject(activeProject);
-  else show(['Dashboard','Calendar','CRM'].includes(currentPage)?currentPage:defaultPage);
+  else show(['Dashboard','Calendar','CRM','Automations'].includes(currentPage)?currentPage:defaultPage);
 }
 function isOverdue(t){return !t.done && /^\d{4}-\d\d-\d\d$/.test(t.due) && t.due<isoDay()}
 function laneTasks(l){return state.tasks.filter(t=>t.status===l)}
@@ -1213,12 +1222,18 @@ function matchingItems(kind){
   if(kind===ruleTypes[2])return state.events.filter(e=>e.date===isoDay());
   return [];
 }
-function reminders(){return state.rules.filter(r=>r.enabled).map(r=>({...r,items:matchingItems(r.kind)})).filter(r=>r.items.length)}
+function reminders(){if(window.Workflows)return Workflows.reminders();return state.rules.filter(r=>r.enabled&&!r.action).map(r=>({...r,items:matchingItems(r.kind)})).filter(r=>r.items.length)}
 function reminderSummary(){
+  if(window.Workflows)return Workflows.summary();
   const rows=reminders();
   return rows.length?`<div class="module reminder">${rows.map(r=>`<button class="rowlink" onclick="show('${r.kind===ruleTypes[2]?'Calendar':'Tasks'}')"><b>${esc(r.title)} · ${r.items.length}</b><span>${r.items.slice(0,3).map(t=>esc(t.title)).join(' · ')}</span></button>`).join('')}</div>`:'';
 }
 function automations(){
+  if(window.Workflows)return Workflows.paint();
+  if(state.rules.some(r=>r.action)){
+    content.innerHTML=header('WORKSPACE','Automations','Reload Nietzsche OS to load your automations.');
+    return;
+  }
   content.innerHTML=header('WORKSPACE','Automations','Reminders appear when you open the dashboard or check notifications. No background messages.',
     '<button class="primary" onclick="editRule()">+ Reminder</button>')+`<div class="card"><div class="cardhead"><h3>IN-APP REMINDERS</h3></div><div class="body">
     ${state.rules.map(r=>`<div class="project"><button class="rowlink" onclick="editRule('${r.id}')"><b>${esc(r.title)}</b>
@@ -1226,6 +1241,7 @@ function automations(){
     <button aria-pressed="${!!r.enabled}" class="iconbtn" onclick="toggleRule('${r.id}')">${r.enabled?'Enabled':'Paused'}</button></div>`).join('')||'<p class="subtle">Add a reminder for overdue tasks, due dates or events.</p>'}</div></div>`;
 }
 function editRule(id){
+  if(window.Workflows)return Workflows.editor(id);
   const rule=state.rules.find(r=>r.id===id);
   form(rule?'Edit reminder':'New reminder',field('Name','ruleTitle',rule?.title,'text','required')+
     selectField('Show when there are','ruleType',ruleTypes,rule?.kind),'Save reminder',()=>{
@@ -1235,16 +1251,17 @@ function editRule(id){
     });
 }
 function toggleRule(id){
+  if(window.Workflows)return Workflows.toggle(id);
   const rule=state.rules.find(r=>r.id===id);if(!rule)return;
   rule.enabled=!rule.enabled;save();automations();
 }
 $('notify').onclick=()=>{
   const rows=reminders();
   if(!rows.length)notify('Latest activity',state.activity[0]?.[0]||'Nothing new.');
-  else rows.forEach(r=>notify(r.title,r.items.map(i=>i.title).join(', ')));
+  else rows.forEach(r=>notify(r.title,r.items.slice(0,5).map(i=>i.title).join(', ')+(r.items.length>5?' …':'')));
 };
 
-window.addEventListener('hashchange',()=>{if(session&&location.hash==='#crm')show('CRM');if(session&&location.hash==='#studio')show('Studio');if(session&&location.hash==='#monitor')show('Training Monitor')});
+window.addEventListener('hashchange',()=>{if(session&&location.hash==='#automations')show('Automations');if(session&&location.hash==='#crm')show('CRM');if(session&&location.hash==='#studio')show('Studio');if(session&&location.hash==='#monitor')show('Training Monitor')});
 window.ready=boot();
 
 </script>

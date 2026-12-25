@@ -40,7 +40,7 @@ def page(browser,width=1440):
             route.abort()
             return
         path = urlsplit(route.request.url).path[1:] or 'index.html'
-        if path not in ('index.html','studio.js','studio.css','crm.js','crm.css',
+        if path not in ('index.html','studio.js','studio.css','crm.js','crm.css','automations.js','automations.css','studio-training.js',
                         'monitor-native-dashboard.js','monitor-page.js','monitor-page.css','browser/policy.js','browser/policy.css'):
             route.abort()
             return
