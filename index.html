@@ -191,7 +191,7 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.6.0'}
+.brand:after{content:'V2.7.0'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -238,6 +238,17 @@ button.metric{color:inherit;text-align:left}
 #aiStatus:before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#e3bb70}
 #aiStatus[data-active=true]:before{background:#4acba8}
 #aiSetup,#routerEntry{margin-top:12px;font-size:13px;color:#bac6d5;line-height:1.5}
+#keyName{cursor:text;margin:7px 0 1px}
+#keyName::placeholder{color:#97a4b6}
+#activeKey{margin:4px 0 7px;color:#f3d493}
+#activeKey:disabled{opacity:1;color:#f3d493;-webkit-text-fill-color:#f3d493;cursor:default;appearance:none}
+#aiSetup .keyTools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#aiSetup .keyTools .textlink{font-size:12px;color:#c0cfde;padding:5px 0}
+#aiSetup .keyTools .textlink:hover{color:#fff;text-decoration:underline}
+#aiSetup #keyRemove{margin-left:auto;color:#e5aa9f}
+#keyAdd{font-weight:600;color:#f0ce8c}
+.keyRow:has(#providerKey[hidden]){grid-template-columns:1fr}
+.keyLine span:first-child{flex:1;min-width:120px}
 .keyLine{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;font-size:12px;color:#a9b7c8}
 .keyLine label{color:#e4edf6;font-size:13px;font-weight:600}
 .keyLine a{text-decoration:none;font-weight:600}
@@ -1266,16 +1277,16 @@ function blankChat(){
   const provider=providerById(saved?.provider)||aiProviders[0];
   const model=hasModel(provider,saved?.model)?saved.model:firstModel(provider);
   return {provider,model,threads:new Map(),draft:'',projects:false,tasks:false,history:[],
-    saved:[],managed:[],canManage:false,publicKey:'',keyEdit:false,keyBusy:false,keyNotice:'',keyError:false,
+    connections:{},saved:[],managed:[],canManage:false,publicKey:'',keyEdit:false,keyBusy:false,keyNotice:'',keyError:false,
     configured:[],status:'checking',waiting:false,feedback:'',check:0};
 }
 function switchModel(provider,id){
   const c=chat,p=providerById(provider);
   if(!session||!c||c.waiting||c.keyBusy||!p||!hasModel(p,id))return;
   if(p===c.provider&&id===c.model){ai(false);return}
-  c.threads.set(c.provider.id+'|'+c.model,c.history);
+  c.threads.set(threadId(c),c.history);
   c.keyEdit=false;c.keyNotice='';c.keyError=false;
-  c.provider=p;c.model=id;c.history=c.threads.get(p.id+'|'+id)||[];
+  c.provider=p;c.model=id;c.history=c.threads.get(threadId(c))||[];
   c.projects=false;c.tasks=false;c.feedback='';
   state.aiChoice={provider:p.id,model:id};save();
   ai(false);
@@ -1311,26 +1322,53 @@ function newAIChat(){
   const c=chat;
   if(!session||!c||c.waiting||c.keyBusy)return;
   if((c.draft.trim()||c.history.length)&&!confirm('Start a new chat for this model? This will clear its conversation and the current draft.'))return;
-  c.threads.delete(c.provider.id+'|'+c.model);
+  c.threads.delete(threadId(c));
   c.history=[];c.draft='';c.projects=false;c.tasks=false;c.feedback='';ai(false);$('aiInput')?.focus();
 }
 function aiReady(c){return Boolean(c.provider.key)&&c.status==='ok'&&c.configured.includes(c.provider.id)}
 function aiLink(href,label){
   return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
 }
+function keyGroup(c,id=c.provider.id){return c.connections[id]||{revision:'',keys:[]}}
+function activeKey(c){return keyGroup(c).keys[0]}
+function threadId(c){return [c.provider.id,c.model,activeKey(c)?.id||''].join('|')}
+function restoreThread(c,before){
+  if(before===threadId(c))return;
+  c.threads.set(before,c.history);
+  c.history=c.threads.get(threadId(c))||[];
+  c.projects=false;c.tasks=false;c.feedback='';
+  if(currentPage==='AI'&&$('aiTasks')){
+    $('aiTasks').checked=false;$('aiProjects').checked=false;
+  }
+}
+function providerOptions(c){
+  return aiProviders.map(p=>{
+    const count=keyGroup(c,p.id).keys.length;
+    const tag=!p.key?' (web)':count?' · '+count+(count===1?' key':' keys'):c.managed.includes(p.id)?' · Connected':'';
+    return `<option value="${p.id}" ${p===c.provider?'selected':''}>${esc(p.name)}${p.name===p.app?'':' · '+esc(p.app)}${tag}</option>`;
+  }).join('');
+}
 function connectionHelp(p){
   if(!p.key)return '<p class="subtle">This service opens in a separate tab. Choose a model there.</p>';
   return `<div id="aiSetup" hidden>
-    <div id="keyEntry">
-      <div class="keyLine"><label for="providerKey">${esc(p.name)} API key</label>${aiLink(p.console,'Get key')}</div>
-      <div class="keyRow"><input id="providerKey" type="password" class="select" placeholder="Paste API key" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore>
-      <button id="keySave" class="primary" onclick="updateConnection('saveKey')">Save key</button></div>
-      <div class="keyLine"><span>Encrypted and saved to your account.</span>
-        <button id="keyCancel" class="textlink" onclick="editConnection(false)" hidden>Cancel</button></div>
+    <div id="keyManage" hidden>
+      <div class="keyLine"><label for="activeKey">Active key</label>
+        <button id="keyAdd" class="textlink" onclick="editConnection('add')">＋ Add key</button></div>
+      <select class="select" id="activeKey" onchange="updateConnection('useKey', this.value)"></select>
+      <div class="keyTools">
+        <button id="keyRename" class="textlink" onclick="editConnection('rename')">Rename</button>
+        <button id="keyChange" class="textlink" onclick="editConnection('replace')">Replace key</button>
+        <button id="keyRemove" class="textlink" onclick="updateConnection('disconnect')">Disconnect</button>
+      </div>
     </div>
-    <div id="keyManage" class="actions" hidden>
-      <button id="keyChange" class="iconbtn" onclick="editConnection(true)">Replace key</button>
-      <button id="keyRemove" class="textlink" onclick="updateConnection('disconnect')">Disconnect</button>
+    <div id="keyEntry">
+      <div class="keyLine"><label for="keyName" id="keyNameLabel">Key name (optional)</label>
+        <span id="keyLink">${aiLink(p.console,'Get key')}</span></div>
+      <input id="keyName" class="select" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Personal or Work">
+      <div class="keyRow"><input id="providerKey" type="password" class="select" placeholder="Paste ${esc(p.name)} API key" aria-label="${esc(p.name)} API key" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore>
+      <button id="keySave" class="primary" onclick="updateConnection('saveKey')">Save key</button></div>
+      <div class="keyLine"><span id="keyHint"></span>
+        <button id="keyCancel" class="textlink" onclick="editConnection(false)" hidden>Cancel</button></div>
     </div>
     <p id="keyNotice" role="status" hidden></p>
   </div>`;
@@ -1338,29 +1376,45 @@ function connectionHelp(p){
 function paintConnection(c){
   const p=c.provider;
   if(!p.key)return;
-  const ready=aiReady(c),saved=c.saved.includes(p.id),managed=c.managed.includes(p.id);
+  const ready=aiReady(c),keys=keyGroup(c).keys,current=keys[0],managed=c.managed.includes(p.id);
   const canSave=c.status==='ok'&&c.canManage&&!managed&&!!c.publicKey;
-  const busy=c.keyBusy||c.waiting;
+  const busy=c.keyBusy||c.waiting,rename=c.keyEdit==='rename',replace=c.keyEdit==='replace';
   $('aiSetup').hidden=!canSave;
-  $('keyEntry').hidden=saved&&!c.keyEdit;
-  $('keyManage').hidden=!saved||c.keyEdit;
-  $('keyCancel').hidden=!saved;
-  for(const id of ['keyChange','keyRemove','keyCancel','providerKey','keySave'])$(id).disabled=busy;
-  $('keySave').textContent=c.keyBusy?'Working…':saved?'Replace':'Save key';
+  $('keyEntry').hidden=!!current&&!c.keyEdit;
+  $('keyManage').hidden=!current||!!c.keyEdit;
+  $('keyCancel').hidden=!current;
+  $('keyAdd').hidden=keys.length>=20;
+  const select=$('activeKey');
+  const menu=keys.map(k=>`<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('');
+  if(select.dataset.menu!==menu){select.innerHTML=menu;select.dataset.menu=menu}
+  select.value=current?.id||'';
+  select.disabled=busy||keys.length<2;
+  for(const id of ['keyAdd','keyChange','keyRename','keyRemove','keyCancel','keyName','providerKey','keySave'])$(id).disabled=busy;
+  $('keyNameLabel').textContent=rename?'Rename '+current?.name:replace?'Replace '+current?.name:'Key name (optional)';
+  $('keyHint').textContent=rename?'Only the label changes.':c.keyEdit==='add'?'The new key will be selected automatically.':'Keys are encrypted and saved to your account.';
+  $('providerKey').hidden=rename;$('keyLink').hidden=rename;
+  $('keySave').textContent=c.keyBusy?'Saving…':rename?'Save name':replace?'Replace':'Save key';
   $('keyNotice').hidden=!c.keyNotice;
   $('keyNotice').textContent=c.keyNotice;
   $('keyNotice').dataset.error=String(c.keyError);
   const status=({checking:'Checking connection…',error:'Connection unavailable. Press Check to retry.',restricted:'In-app replies are owner only'})[c.status];
-  $('aiStatus').textContent=status||(ready?(saved?'Key saved for '+p.name:'API key configured'):
+  $('aiStatus').textContent=status||(ready?(current?(keys.length===1?'1 key saved':'Using 1 of '+keys.length+' keys')+' for '+p.name:'API key configured'):
     canSave?'Add a key for in-app replies':'Key setup unavailable. Press Check to retry.');
   $('aiStatus').dataset.active=String(ready);
 }
-function editConnection(show){
+function editConnection(mode){
   if(!chat||chat.keyBusy||chat.waiting)return;
-  chat.keyEdit=show;chat.keyNotice='';chat.keyError=false;
-  $('providerKey').value='';paintConnection(chat);
-  if(show)$('providerKey').focus();
+  chat.keyEdit=mode;chat.keyNotice='';chat.keyError=false;
+  $('keyName').value=mode==='rename'||mode==='replace'?activeKey(chat)?.name||'':'';
+  $('providerKey').value='';refreshComposer(chat);
+  if(mode)$(mode==='replace'?'providerKey':'keyName').focus();
 }
+function keyNameError(name){
+  if(!name)return '';
+  return !/^[\p{L}\p{N}_ .()'-]{1,24}$/u.test(name)||/^(sk-|gsk_|AIza|xai-|pplx-|bearer )/i.test(name)||
+    /^[\p{L}\p{N}_-]{18,}$/u.test(name)?'Use a short label like Work or Personal.':'';
+}
+
 function keyFormatError(id,value){
   if(!/^[!-~]{12,440}$/.test(value)||/^https?:/i.test(value))return 'Paste the full API key, without a URL, quotes or spaces.';
   const known={'sk-or-':'openrouter','sk-ant-':'anthropic','sk-proj-':'openai','sk-svcacct-':'openai','gsk_':'groq','pplx-':'perplexity','AIza':'google','xai-':'xai'};
@@ -1379,43 +1433,79 @@ async function sealConnection(publicKey,owner,provider,value){
     return encode64(new Uint8Array(sealed));
   }finally{bytes.fill(0)}
 }
-async function updateConnection(action){
+async function updateConnection(action,selected){
   const c=chat,p=c?.provider;
   if(!session||!cloud?.user||!p?.key||c.waiting||c.keyBusy||c.status!=='ok'||!c.canManage||
-     !c.publicKey||c.managed.includes(p.id)||!['saveKey','disconnect'].includes(action))return;
-  const saving=action==='saveKey',saved=c.saved.includes(p.id),input=$('providerKey');
-  if(!saving&&(!saved||!confirm('Disconnect '+p.name+' and remove its saved key from Nietzsche OS? The key will still exist at '+p.name+'.')))return;
-  if(saving){
-    const problem=keyFormatError(p.id,input.value.trim());
-    if(problem){c.keyNotice=problem;c.keyError=true;paintConnection(c);input.focus();return}
-    if(saved&&!confirm('Replace the saved '+p.name+' API key for your account?'))return;
+     !c.publicKey||c.managed.includes(p.id)||!['saveKey','useKey','disconnect'].includes(action))return;
+  const group=keyGroup(c),current=activeKey(c),input=$('providerKey'),label=$('keyName');
+  const payload={action,provider:p.id,revision:group.revision};
+  const warn=(message,field)=>{c.keyNotice=message;c.keyError=true;paintConnection(c);field.focus()};
+  if(action==='useKey'){
+    if(!current||selected===current.id||!group.keys.some(k=>k.id===selected))return;
+    payload.keyId=selected;
+  }else if(action==='disconnect'){
+    if(!current)return;
+    const next=group.keys[1];
+    if(!confirm('Disconnect “'+current.name+'” from '+p.name+' in Nietzsche OS?'+(next?' “'+next.name+'” will become active.':'')+' The key will still exist at '+p.name+'.'))return;
+    payload.keyId=current.id;payload.confirm=true;
+  }else{
+    const rename=c.keyEdit==='rename',replace=c.keyEdit==='replace';
+    if(current&&!c.keyEdit)return;
+    if((replace||rename)&&!current)return;
+    const name=label.value.trim();
+    const problem=keyNameError(name);
+    if(problem||(rename&&!name))return warn(problem||'Enter a key name.',label);
+    if(name&&group.keys.some(k=>k.name.toLowerCase()===name.toLowerCase()&&(!(rename||replace)||current.id!==k.id))){
+      return warn('That name is already used for '+p.name+'.',label);
+    }
+    if(name)payload.name=name;
+    if(rename||replace)payload.keyId=current.id;
+    if(rename)payload.action='renameKey';
+    else{
+      const error=keyFormatError(p.id,input.value.trim());
+      if(error)return warn(error,input);
+      if(name&&name===input.value.trim())return warn('Use a name that is different from your API key.',label);
+      payload.mode=replace?'replace':'add';
+      if(replace){
+        if(!confirm('Replace “'+current.name+'” for '+p.name+'? Your other keys will stay the same.'))return;
+        payload.confirm=true;
+      }
+    }
   }
   c.keyBusy=true;c.keyNotice='';c.keyError=false;++c.check;refreshComposer(c);
   try{
-    const payload={action,provider:p.id};
-    if(saving){
+    if(payload.action==='saveKey'){
       const encrypted=sealConnection(c.publicKey,cloud.user.$id,p.id,input.value.trim());
       input.value='';
       payload.sealed=await encrypted;
-    }else payload.confirm=true;
+    }
     if(!session||chat!==c||p!==c.provider)return;
     const result=await callAI(payload);
     if(chat!==c||p!==c.provider)return;
-    if(result.provider!==p.id||result.saved!==saving)throw Error('Unconfirmed change');
+    const connection=result.connection;
+    if(result.provider!==p.id||!connection||!Array.isArray(connection.keys)||
+       result.saved!==!!connection.keys.length||(action!=='disconnect'&&!result.saved))throw Error('Unconfirmed change');
+    const previous=threadId(c);
+    c.connections[p.id]=connection;
     for(const list of ['saved','configured']){
       c[list]=c[list].filter(id=>id!==p.id);
-      if(saving)c[list].push(p.id);
+      if(result.saved)c[list].push(p.id);
     }
-    c.keyEdit=false;c.feedback='';
-    c.keyNotice=saving?'Send a message to test your key. API charges may apply.':'Disconnected. The key was removed from Nietzsche OS.';
+    restoreThread(c,previous);
+    c.keyEdit=false;c.feedback='';label.value='';input.value='';
+    if(currentPage==='AI')$('aiProvider').innerHTML=providerOptions(c);
+    const active=activeKey(c);
+    c.keyNotice=active?'“'+active.name+'” is now active for '+p.name+'.':'No saved keys for '+p.name+'.';
   }catch(err){
     if(chat!==c)return;
     c.keyError=true;
     if([401,403].includes(err.code))c.status='restricted';
-    c.keyNotice=err.keyStatus===400?'Check the provider and paste the full key again.':'Could not confirm the change. Press Check to refresh, then try again.';
+    if(err.refresh)c.status='error';
+    c.keyNotice=err.keyStatus===400?err.message:'Could not confirm the change. Press Check to refresh, then try again.';
+    if(err.refresh)c.feedback=c.keyNotice;
   }finally{
     c.keyBusy=false;
-    if(chat===c)refreshComposer(c);
+    if(chat===c)paintChat(c);
   }
 }
 
@@ -1466,7 +1556,7 @@ function ai(check=true){
       <div class="body">
         <div class="aiPickers">
           <label>Provider<select class="select" id="aiProvider" onchange="chooseProvider(this.value)">
-          ${aiProviders.map(x=>`<option value="${x.id}" ${x===p?'selected':''}>${esc(x.name)}${x.name===x.app?'':' · '+esc(x.app)}${x.key?'':' (web)'}</option>`).join('')}
+          ${providerOptions(c)}
           </select></label>
           <label>Model<select class="select" id="aiModel" onchange="chooseModel(this.value)">${optionsFor(c)}</select></label>
         </div>
@@ -1506,13 +1596,15 @@ function ai(check=true){
       <div class="body">
         <label class="aiOption"><input type="checkbox" id="aiProjects" ${c.projects?'checked':''}>Project names and progress <span>${state.projects.length}</span></label>
         <label class="aiOption"><input type="checkbox" id="aiTasks" ${c.tasks?'checked':''}>Open tasks and due dates <span>${state.tasks.filter(t=>!t.done).length}</span></label>
-        <p class="subtle">Only checked details are added. Switching models unchecks both options and keeps conversations separate.</p>
+        <p class="subtle">Only checked details are added. Switching models or keys unchecks both options and keeps chats separate.</p>
         <p class="subtle" id="aiExplain"></p>
       </div>
     </section>
   </div>`;
   if(p.key){
     $('providerKey').value='';
+    $('keyName').value=['rename','replace'].includes(c.keyEdit)?activeKey(c)?.name||'':'';
+    $('keyName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(c.keyEdit==='rename')updateConnection('saveKey');else $('providerKey').focus()}};
     $('providerKey').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();updateConnection('saveKey')}};
   }
   $('aiInput').value=c.draft;
@@ -1528,13 +1620,13 @@ function refreshComposer(c){
   const p=c.provider,ready=aiReady(c),webOnly=!p.key;
   const copyHint='Paste into '+p.app+' and choose a model there. The model picker here controls in-app replies only.';
   $('copyPreview').value=promptToCopy(c);
-  $('aiFeedback').textContent=c.feedback||(ready?'Send to '+p.name+' using '+chosenModel(c)+'. API charges may apply.':webOnly?'Paste and send on '+p.app+'.':copyHint);
+  $('aiFeedback').textContent=c.feedback||(ready?'Send to '+p.name+(activeKey(c)?' with “'+activeKey(c).name+'”':'')+'. API charges may apply.':webOnly?'Paste and send on '+p.app+'.':copyHint);
   $('aiMode').textContent=ready?'In app':'Web';
   paintConnection(c);
   $('aiExplain').textContent=ready?'Send includes up to three recent exchanges with this model. In-app chat history clears on reload or sign-out.':'The copied text stays on your clipboard until you replace it.';
   $('copyOpen').className=ready?'secondary':'primary';
   $('aiSend').hidden=!ready;
-  $('aiSend').disabled=c.waiting||c.keyBusy||c.editing||!c.draft.trim();
+  $('aiSend').disabled=c.waiting||c.keyBusy||!!c.keyEdit||c.editing||!c.draft.trim();
   $('aiSend').textContent=c.waiting?'Waiting…':'Send';
   for(const id of ['aiInput','aiProvider','aiProjects','aiTasks','aiNew','aiCheck'])$(id).disabled=c.waiting||c.keyBusy;
   $('aiModel').disabled=c.waiting||c.keyBusy||webOnly;
@@ -1584,7 +1676,7 @@ async function callAI(payload){
   try{data=JSON.parse(result.responseBody)}catch{throw Error('The in-app service returned no reply.')}
   if(result.status==='failed'||result.responseStatusCode>=400||data.error){
     const error=Error(data.error||'The in-app service is unavailable.');
-    error.notReady=data.ready===false;error.code=result.responseStatusCode;error.keyStatus=error.code;error.keyRejected=data.keyRejected===true;
+    error.notReady=data.ready===false;error.code=result.responseStatusCode;error.keyStatus=error.code;error.keyRejected=data.keyRejected===true;error.refresh=data.refresh===true;
     throw error;
   }
   return data;
@@ -1593,29 +1685,39 @@ async function checkAI(c){
   if(!session||!c||c.waiting||c.keyBusy)return;
   const check=++c.check;
   c.status='checking';c.keyNotice='';c.keyEdit=false;
-  if(c.provider.key&&$('providerKey'))$('providerKey').value='';
+  if(c.provider.key&&$('providerKey')){$('providerKey').value='';$('keyName').value=''}
   refreshComposer(c);
   try{
     const status=await callAI({action:'status'});
     if(chat!==c||c.check!==check)return;
     if(!Array.isArray(status.configured))throw Error('Provider status unavailable.');
+    const previous=threadId(c);
+    c.connections={};
+    for(const p of aiProviders){
+      const group=status.connections?.[p.id];
+      if(!p.key||!Array.isArray(group?.keys)||typeof group.revision!=='string')continue;
+      c.connections[p.id]={revision:group.revision,keys:group.keys.map(({id,name})=>({id,name}))};
+    }
     c.configured=status.configured.filter(id=>providerById(id)?.key);
     c.saved=Array.isArray(status.saved)?status.saved.filter(id=>c.configured.includes(id)):[];
     c.managed=Array.isArray(status.managed)?status.managed.filter(id=>c.configured.includes(id)):[];
     c.publicKey=typeof status.publicKey==='string'?status.publicKey:'';
     c.canManage=status.canManage===true;
-    c.status='ok';
+    c.status='ok';c.feedback='';
+    restoreThread(c,previous);
+    if(currentPage==='AI')$('aiProvider').innerHTML=providerOptions(c);
   }catch(err){
     if(chat!==c||c.check!==check)return;
     c.status=[401,403].includes(err.code)?'restricted':'error';c.configured=[];
   }
-  refreshComposer(c);
+  paintChat(c);
 }
 async function sendAI(){
   const c=chat;
-  if(!session||!c||!aiReady(c)||c.keyBusy||c.waiting||!c.draft.trim()||c.editing)return;
+  if(!session||!c||!aiReady(c)||c.keyBusy||c.waiting||c.keyEdit||!c.draft.trim()||c.editing)return;
   const prompt=c.draft.trim(),p=c.provider;
   const request={provider:p.id,model:c.model,prompt,history:recentTurns(c),context:workspaceExcerpt(c)};
+  if(activeKey(c))request.keyId=activeKey(c).id;
   c.keyNotice='';c.waiting=true;c.feedback='Sending to '+p.name+'…';paintChat(c);
   try{
     const result=await callAI(request);
@@ -1627,11 +1729,12 @@ async function sendAI(){
     if(currentPage==='AI'&&$('aiInput'))$('aiInput').value='';
   }catch(err){
     if(chat!==c)return;
+    if(err.refresh)c.status='error';
     if(err.notReady){
       c.configured=c.configured.filter(id=>id!==p.id);c.saved=c.saved.filter(id=>id!==p.id);
     }
     if(err.keyRejected&&c.saved.includes(p.id)){
-      c.keyEdit=true;c.keyError=true;c.keyNotice='Replace this key to try again.';
+      c.keyError=true;c.keyNotice='Choose another key or replace this one.';
     }
     if([401,403].includes(err.code))c.status='restricted';
     c.feedback=c.status==='restricted'?'Your account cannot use in-app replies.':err.message||'Could not send. Your question is still here.';

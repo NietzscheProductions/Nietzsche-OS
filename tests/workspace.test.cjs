@@ -372,14 +372,29 @@ test('model preferences in imported backups cannot inject markup or unknown rout
 });
 
 async function connectionApp({confirmSave=true,permitted=true}={}){
-  const api=fake(),seen=[];
+  const api=fake(),seen=[],connections={};
+  let serial=0;
   const pair=require('node:crypto').generateKeyPairSync('rsa',{modulusLength:2048});
   const publicKey=pair.publicKey.export({type:'spki',format:'der'}).toString('base64');
   api.sdk.Functions.prototype.createExecution=async args=>{
     const body=JSON.parse(args.body);seen.push(body);
-    if(body.action==='status')return execution({configured:[],canManage:permitted,publicKey});
-    if(body.action==='saveKey')return execution({provider:body.provider,saved:confirmSave});
-    if(body.action==='disconnect')return execution({provider:body.provider,saved:false});
+    if(body.action==='status'){
+      const configured=Object.keys(connections).filter(id=>connections[id].keys.length);
+      return execution({configured,saved:configured,connections,canManage:permitted,publicKey});
+    }
+    if(body.action){
+      const {provider,keyId,name}=body;
+      const keys=connections[provider]?.keys||[];
+      if(body.action==='saveKey'&&confirmSave){
+        if(body.mode==='replace')keys.shift();
+        keys.unshift({id:provider+'.'+(++serial),name:name||'Key 1'});
+      }
+      if(body.action==='useKey')keys.unshift(...keys.splice(keys.findIndex(k=>k.id===keyId),1));
+      if(body.action==='renameKey')keys[0].name=name;
+      if(body.action==='disconnect')keys.shift();
+      connections[provider]={revision:'r'+seen.length,keys};
+      return execution({provider,saved:!!keys.length,connection:connections[provider]});
+    }
     return execution({text:'Hi',provider:body.provider,requestedModel:body.model});
   };
   const a=await api.start();a.show('AI');await new Promise(setImmediate);
@@ -391,7 +406,7 @@ test('key setup sends ciphertext and keeps the workspace, chat and storage free 
   a.run("chat.draft='My question'");input.value=value;
   await a.updateConnection('saveKey');
   assert.equal(input.value,'');assert.equal(seen.length,2);
-  assert.deepEqual(Object.keys(seen[1]).sort(),['action','provider','sealed']);
+  assert.deepEqual(Object.keys(seen[1]).sort(),['action','mode','provider','revision','sealed']);
   assert.equal(seen[1].provider,'openai');
   const actual=require('node:crypto').privateDecrypt({key:pair.privateKey,oaepHash:'sha256',
     oaepLabel:Buffer.from('Nietzsche AI|a|openai')},Buffer.from(seen[1].sealed,'base64'));
@@ -430,11 +445,11 @@ test('disconnect and replacement require confirmation and affect only the select
   const {a,seen}=await connectionApp();
   a.document.getElementById('providerKey').value='sample-value-only';await a.updateConnection('saveKey');
   a.confirm=()=>false;
-  a.editConnection(true);a.document.getElementById('providerKey').value='second-sample-value';
+  a.editConnection('replace');a.document.getElementById('providerKey').value='second-sample-value';
   await a.updateConnection('saveKey');a.editConnection(false);await a.updateConnection('disconnect');
   assert.equal(seen.length,2);assert.equal(a.run("$('aiSend').hidden"),false);
   a.confirm=()=>true;await a.updateConnection('disconnect');
-  assert.deepEqual(seen[2],{provider:'openai',action:'disconnect',confirm:true});
+  assert.deepEqual(seen[2],{provider:'openai',action:'disconnect',confirm:true,revision:'r2',keyId:'openai.1'});
   assert.equal(a.run("$('aiSend').hidden"),true);
 });
 test('late encryption after sign-out sends no connection request',async()=>{
@@ -445,4 +460,45 @@ test('late encryption after sign-out sends no connection request',async()=>{
   const pending=a.updateConnection('saveKey');
   await a.signOut();finish('discard');await pending;
   assert.equal(seen.length,1);assert.equal(a.run("chat"),null);
+});
+
+test('providers choose the matching key automatically and keep independent chat histories per key',async()=>{
+  const {a,seen,api}=await connectionApp();
+  async function add(name){
+    a.editConnection('add');
+    a.document.getElementById('keyName').value=name;
+    a.document.getElementById('providerKey').value='dummy-provider-value-'+name;
+    await a.updateConnection('saveKey');
+  }
+  await add('Home');a.run("chat.draft='Private';chat.tasks=true");await a.sendAI();
+  assert.equal(seen.at(-1).keyId,'openai.1');
+  await add('Office');assert.equal(a.run('chat.history.length'),0);assert.equal(a.run('chat.tasks'),false);
+  a.run("chat.draft='Next'");await a.sendAI();
+  assert.equal(seen.at(-1).keyId,'openai.2');assert.deepEqual(seen.at(-1).history,[]);
+  a.chooseProvider('google');assert.equal(a.run('aiReady(chat)'),false);
+  await add('Personal');a.run("chat.draft='Hi'");await a.sendAI();
+  assert.equal(seen.at(-1).keyId,'google.3');
+  a.chooseProvider('openai');assert.equal(a.run('activeKey(chat).name'),'Office');
+  await a.updateConnection('useKey','openai.1');
+  assert.equal(a.run('chat.history[0].content'),'Private');
+  a.chooseProvider('google');assert.equal(a.run('activeKey(chat).name'),'Personal');
+  a.chooseProvider('openai');assert.equal(a.run('activeKey(chat).name'),'Home');
+  await a.flush();
+  const next=await api.start();next.show('AI');await new Promise(setImmediate);
+  assert.equal(next.run('activeKey(chat).id'),'openai.1');
+  assert.doesNotMatch(api.rows.get('a').state,/dummy-provider-value|Office|Home|Personal/);
+});
+test('key labels and key selections cannot be mixed across providers',async()=>{
+  const {a,seen}=await connectionApp();
+  const input=id=>a.document.getElementById(id);
+  input('keyName').value='Work';input('providerKey').value='example-key-123';
+  await a.updateConnection('saveKey');
+  await a.updateConnection('useKey','google.2');assert.equal(seen.length,2);
+  a.editConnection('add');input('keyName').value='work';input('providerKey').value='other-key-12345';
+  await a.updateConnection('saveKey');assert.equal(seen.length,2);
+  a.editConnection('rename');input('keyName').value='Renamed';await a.updateConnection('saveKey');
+  assert.equal(seen[2].action,'renameKey');assert.equal(seen[2].sealed,undefined);
+  assert.equal(a.run('activeKey(chat).name'),'Renamed');
+  a.chooseProvider('google');assert.equal(input('providerKey').value,'');
+  assert.equal(input('keyName').value,'');assert.equal(a.run('activeKey(chat)'),undefined);
 });

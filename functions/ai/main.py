@@ -4,6 +4,7 @@ from functools import lru_cache
 import json
 import os
 import re
+import secrets
 from pathlib import Path
 import urllib.error
 import urllib.request
@@ -204,9 +205,55 @@ def open_key(sealed, owner, provider):
     return key
 
 
-def connection_rows(headers, provider=None, sealed=None):
-    # A user JWT respects the table's owner-only permissions. There is no
-    # project API key and the function needs no database administration scopes.
+# A provider occupies one row, including all its encrypted keys and its default.
+# The active key remains in 'sealed' for compatibility with existing connections.
+MAX_KEYS = 20
+KEY_ACTIONS = ("saveKey", "useKey", "renameKey", "disconnect")
+
+
+def safe_name(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[\w .()'-]{1,24}", value.strip()):
+        raise ValueError("Use a short key name.")
+    name = value.strip()
+    if re.match(r"(?i)^(sk-|gsk_|AIza|xai-|pplx-|bearer )", name) or re.fullmatch(r"[\w-]{18,}", name):
+        raise ValueError("Use a label, never a credential.")
+    return name
+
+
+def unpack_keys(row):
+    provider = row["$id"]
+    if not row.get("keyList"):
+        # No migration or write is needed when opening a v2.6 connection.
+        keys = [] if row.get("sealed") in ("-", None, "") else [
+            {"id": provider + ".main", "name": "Key 1", "sealed": row["sealed"]}]
+        return {"revision": "", "keys": keys}
+    group = json.loads(row["keyList"])
+    keys = group["keys"]
+    if not isinstance(keys, list) or len(keys) > MAX_KEYS or not re.fullmatch(r"[0-9a-f]{16}", group["revision"]):
+        raise ValueError("Invalid provider connections.")
+    if keys:
+        keys[0]["sealed"] = row["sealed"]
+    elif row["sealed"] != "-":
+        raise ValueError("Inconsistent connection.")
+    ids = set()
+    for item in keys:
+        identifier = item["id"]
+        if not re.fullmatch(re.escape(provider) + r"\.(main|[0-9a-f]{16})", identifier) or identifier in ids:
+            raise ValueError("Invalid key identifier.")
+        ids.add(identifier)
+        safe_name(item["name"])
+        if not isinstance(item["sealed"], str) or len(item["sealed"]) != 684:
+            raise ValueError("Invalid saved key.")
+    return group
+
+
+def key_summary(group):
+    # Whitelist only display metadata. Never return the stored ciphertext.
+    return {"revision": group["revision"],
+            "keys": [{"id": k["id"], "name": k["name"]} for k in group["keys"]]}
+
+
+def connection_rows(headers, provider=None, group=None):
     endpoint = os.environ["APPWRITE_FUNCTION_API_ENDPOINT"].rstrip("/")
     url = endpoint + CONNECTIONS
     data = None
@@ -214,18 +261,82 @@ def connection_rows(headers, provider=None, sealed=None):
         if provider not in PROVIDERS:
             raise ValueError("Invalid provider.")
         url += "/" + provider
-        data = json.dumps({"data": {"sealed": sealed}, "permissions": []}).encode()
+        entries = [dict(item) for item in group["keys"]]
+        active = entries[0].pop("sealed") if entries else "-"
+        meta = json.dumps({"revision": group["revision"], "keys": entries}, separators=(",", ":"))
+        data = json.dumps({"data": {"sealed": active, "keyList": meta}, "permissions": []}).encode()
     request = urllib.request.Request(url, data=data, method="PUT" if data else "GET",
         headers={"X-Appwrite-Project": os.environ["APPWRITE_FUNCTION_PROJECT_ID"],
                  "X-Appwrite-JWT": headers["x-appwrite-user-jwt"], "Content-Type": "application/json"})
     with send(request, timeout=4) as response:
         result = json.load(response)
     if provider is not None:
-        if result.get("$id") != provider or result.get("sealed") != sealed:
+        if result.get("$id") != provider or result.get("sealed") != active or result.get("keyList") != meta:
             raise ValueError("Could not confirm the save.")
         return
-    return {row["$id"]: row["sealed"] for row in result["rows"]
-            if row.get("$id") in PROVIDERS and row.get("sealed") not in (None, "", "-")}
+    return {row["$id"]: unpack_keys(row) for row in result["rows"] if row.get("$id") in PROVIDERS}
+
+
+def change_key(body, headers, owner, provider, respond):
+    action = body["action"]
+    mode = body.get("mode", "add")
+    if action == "saveKey":
+        if mode not in ("add", "replace"):
+            return respond({"error": "Unknown key action."}, 400)
+        try:
+            open_key(body.get("sealed"), owner, provider)
+        except Exception:
+            return respond({"error": "Check the provider and paste its full API key again."}, 400)
+    if (action == "disconnect" or mode == "replace") and body.get("confirm") is not True:
+        return respond({"error": "Confirm the change first."}, 400)
+    try:
+        group = connection_rows(headers).get(provider, {"revision": "", "keys": []})
+    except Exception:
+        return respond({"error": "Could not load saved keys. Press Check and retry."}, 503)
+    keys = group["keys"]
+    stale = {"error": "Your saved keys changed. Press Check and try again.", "refresh": True}
+    if body.get("revision", "") != group["revision"]:
+        return respond(stale, 409)
+    adding = action == "saveKey" and mode == "add"
+    target = body.get("keyId")
+    if adding:
+        if target or (keys and "mode" not in body):
+            return respond(stale, 409)
+        if len(keys) >= MAX_KEYS:
+            return respond({"error": "You can save up to 20 keys for this provider."}, 400)
+    else:
+        item = next((k for k in keys if k["id"] == target), None)
+        if not item or (action != "useKey" and item is not keys[0]):
+            return respond(stale, 409)
+    if action in ("renameKey", "saveKey"):
+        names = {k["name"].casefold() for k in keys if k["id"] != target}
+        label = body.get("name")
+        if label in ("", None) and action == "saveKey":
+            label = next(f"Key {n}" for n in range(1, MAX_KEYS + 1) if f"key {n}" not in names) if adding else item["name"]
+        try:
+            label = safe_name(label)
+        except ValueError:
+            return respond({"error": "Use a short label like Work or Personal."}, 400)
+        if label.casefold() in names:
+            return respond({"error": "That name is already used for this provider."}, 400)
+    if action == "saveKey":
+        if not adding:
+            keys.pop(0)
+        keys.insert(0, {"id": provider + "." + secrets.token_hex(8), "name": label, "sealed": body["sealed"]})
+    elif action == "useKey":
+        keys.remove(item)
+        keys.insert(0, item)
+    elif action == "renameKey":
+        item["name"] = label
+    elif action == "disconnect":
+        keys.pop(0)
+    group["revision"] = secrets.token_hex(8)
+    try:
+        connection_rows(headers, provider, group)
+    except Exception:
+        return respond({"error": "Could not confirm the change. Press Check to refresh.", "refresh": True}, 503)
+    return respond({"provider": provider, "saved": bool(keys), "connection": key_summary(group)}, 200)
+
 
 
 def environment_keys(owner):
@@ -242,7 +353,7 @@ def main(context):
     owner = os.environ.get("NIETZSCHE_OWNER_ID", "").strip()
     headers = context.req.headers
     action = body.get("action", "chat")
-    if action not in ("status", "chat", "saveKey", "disconnect"):
+    if action not in ("status", "chat") + KEY_ACTIONS:
         return respond({"error": "Unknown request."}, 400)
     enabled = bool(owner and os.environ.get(KEY_SETTING, "").strip())
     configured = environment_keys(owner)
@@ -261,37 +372,25 @@ def main(context):
     except Exception:
         return respond({"error": "Could not verify your session. Sign in again."}, 403)
 
-    if action in ("saveKey", "disconnect"):
+    if action in KEY_ACTIONS:
         provider = body.get("provider")
         if not enabled or not isinstance(provider, str) or provider not in PROVIDERS:
             return respond({"error": "Select an available API provider."}, 400)
         if provider in configured:
             return respond({"error": "This provider already has a server-managed key."}, 409)
-        if action == "saveKey":
-            sealed = body.get("sealed")
-            try:
-                open_key(sealed, owner, provider)
-            except Exception:
-                return respond({"error": "Check the provider and paste its full API key again."}, 400)
-        else:
-            if body.get("confirm") is not True:
-                return respond({"error": "Confirm disconnection first."}, 400)
-            sealed = "-"
-        try:
-            connection_rows(headers, provider, sealed)
-        except Exception:
-            return respond({"error": "Could not confirm the change. Check the connection again."}, 503)
-        return respond({"provider": provider, "saved": action == "saveKey"}, 200)
+        return change_key(body, headers, owner, provider, respond)
 
     if action == "status":
         try:
-            saved = list(connection_rows(headers))
+            connections = connection_rows(headers)
+            saved = [p for p, group in connections.items() if group["keys"]]
             public = public_key()
         except Exception:
             return respond({"error": "Could not load provider connections. Try again."}, 503)
         names = list(dict.fromkeys(configured + saved))
         return respond({"ready": "openai" in names, "configured": names, "saved": saved,
-                        "managed": configured, "canManage": True, "publicKey": public}, 200)
+                        "managed": configured, "canManage": True, "publicKey": public,
+                        "connections": {p: key_summary(v) for p, v in connections.items() if p not in configured}}, 200)
 
     try:
         provider, model = select_model(body)
@@ -299,14 +398,21 @@ def main(context):
     except ValueError as exc:
         return respond({"error": str(exc)}, 400)
     key = os.environ.get(PROVIDERS[provider]["key"], "").strip()
+    if key and body.get("keyId"):
+        return respond({"error": "This provider changed. Press Check first.", "refresh": True}, 409)
     if not key and enabled:
         try:
-            sealed = connection_rows(headers).get(provider)
+            keys = connection_rows(headers).get(provider, {}).get("keys", [])
         except Exception:
             return respond({"error": "Could not load your connection. Please retry."}, 503)
-        if sealed:
+        # Only the active key for this exact provider may authorize the request.
+        # An older tab must never silently charge another credential.
+        if (body.get("keyId") and (not keys or body["keyId"] != keys[0]["id"])) or (
+                len(keys) > 1 and not body.get("keyId")):
+            return respond({"error": "The active key changed. Press Check before sending.", "refresh": True}, 409)
+        if keys:
             try:
-                key = open_key(sealed, owner, provider)
+                key = open_key(keys[0]["sealed"], owner, provider)
             except Exception:
                 return respond({"error": "Replace the saved API key to reconnect.", "keyRejected": True}, 409)
     if not key:

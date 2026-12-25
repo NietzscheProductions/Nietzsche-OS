@@ -1,4 +1,4 @@
-# Nietzsche OS 2.6.0
+# Nietzsche OS 2.7.0
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
@@ -24,17 +24,21 @@ If the cloud data has changed since the last read, an alert gives you the option
 
 ## Nietzsche AI
 
-Open **Nietzsche AI** and choose a **Provider**. Sign in with the verified owner account to connect an API. Click **Get key** to open your provider, paste the key into the masked **API key** field and click **Save key**. Choose a **Model** and press **Send** to test it. No deployment is needed to add keys to the existing site.
+Open **Nietzsche AI** and choose a **Provider**. The picker shows how many keys each provider has. Nietzsche AI selects that provider’s last active key automatically, including after a reload. If you choose a model through OpenRouter, the app uses your OpenRouter key.
 
-Your browser encrypts the key before sending it to Appwrite. The key is stored separately from workspace data and backups. **Replace key** and **Disconnect** are available beside a saved connection. Use the provider's own console to revoke a credential. Keep keys out of chat prompts.
+1. Sign in as the verified owner and use **Get key** to open the provider’s console. Paste the credential into the masked API key field. Give it a name such as Work or Personal and click **Save key**.
+2. Choose **+ Add key** to save another key for the same provider. New keys become active immediately. **Active key** switches between saved keys and remembers your choice. Each provider supports up to 20 saved keys.
+3. **Rename** changes the label. **Replace key** and **Disconnect** apply only to the active key and require confirmation. If another key remains after disconnection, the confirmation shows which key becomes active. Revoke credentials at the provider if needed.
 
-The selected model appears below Nietzsche AI. Your selection syncs with your workspace. Switch back to a model to resume its conversation in the same tab. Each provider and model combination has separate history. Switching preserves the question you are typing and unchecks workspace details.
+Existing connections appear as **Key 1**. Use labels that contain no secrets. The browser encrypts keys before sending them to Appwrite. Keys and labels stay out of workspace backups. Saved keys are checked by the provider when you send a message. A failed request never retries with another key.
+
+The selected model appears below Nietzsche AI. Each combination of provider, model and key has a separate in-memory conversation. Switching keeps your unsent question and unchecks workspace details. Return to the same selection to resume its chat in the same tab.
 
 - **Copy & open** copies your prompt and opens the selected website. Paste and choose a model there. The web app controls which models you can use. Copilot and Meta AI are web shortcuts only. If copying is blocked, open **Preview prompt** and select the text manually.
 - **Send** appears for the verified owner after [connecting a provider](APPWRITE-SETUP.md#in-app-replies). The picker controls in-app requests. Each answer shows the provider's reported model ID when available, otherwise the requested ID. Provider access, usage limits, and prices depend on your API account.
 - **OpenRouter** offers several model families with one key. Choose **More models by ID…** to enter another text model from its [catalog](https://openrouter.ai/models). Select **Use model** to apply it.
 
-Project names and progress, open tasks and due dates are optional. **Preview prompt** shows the current question plus any selected details. In-app requests also include up to three recent exchanges from the same conversation. Earlier answers can contain previously shared details. **New chat** resets the current model's thread. Reload or sign out to clear all in-app conversations. The app does not save chat text in the workspace. The clipboard and external providers have separate histories.
+Project names and progress, open tasks and due dates are optional. **Preview prompt** shows the current question plus any selected details. In-app requests also include up to three recent exchanges from the same conversation. Earlier answers can contain previously shared details. **New chat** resets the current thread. Reload or sign out to clear all in-app conversations. The app does not save chat text in the workspace. The clipboard and external providers have separate histories.
 
 ## Running and testing
 

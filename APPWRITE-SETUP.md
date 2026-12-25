@@ -23,10 +23,10 @@ GitHub Pages serves the browser app. The existing site uses Appwrite for email c
 
 ### Connect a provider
 
-1. Sign in as the verified owner. Open **Nietzsche AI** and choose a provider. **Get key** opens that provider's developer console.
-2. Paste the API key into the masked field and select **Save key**. No Appwrite console steps are needed on the existing site.
-3. **Key saved** confirms storage. Choose a model and send a message to test provider access. This may incur usage charges. The app never retries with a different provider.
-4. Use **Replace key** to change the credential. **Disconnect** asks for confirmation, then clears the saved value for that provider. Revoke keys at the provider if you no longer need them.
+1. Sign in with the verified owner account, open **Nietzsche AI** and choose a provider. Use **Get key** to open the provider’s console. Existing connections automatically show up as **Key 1**.
+2. Paste a key into the masked field, optionally give it a short label, and select **Save key**. Choose **+ Add key** to add another. Use names that contain no private information. Labels are visible in the key picker.
+3. The newest key becomes active. **Active key** lets you change the selection for this provider. The app automatically restores the matching key whenever you return to a provider. Switching providers or keys does not call a model. **Send** tests the selected connection and may incur API charges.
+4. **Rename**, **Replace key** and **Disconnect** apply to the active key only. Disconnecting it selects the next available key shown in the confirmation. An error never triggers a retry on another key. If another tab changed your selection, press **Check** to refresh it before sending again.
 
 The **Check** button refreshes saved connections without calling any AI provider. Legacy keys set as Appwrite function secrets remain managed there. They take precedence and cannot be replaced through the site.
 
@@ -48,9 +48,9 @@ OpenRouter also accepts additional text model IDs in `publisher/model` format, o
 
 1. Create an Appwrite function named **Nietzsche AI** with ID `nietzsche-openai`. Match it to `config.aiFunctionId` in `index.html`. Use Python 3.12, entrypoint `main.py`, build command `pip install -r requirements.txt` and a 30-second timeout. Include `main.py`, `providers.json` and `requirements.txt` at the archive root.
 2. Restrict execution to the individual owner's Appwrite user ID, set that ID as the secret `NIETZSCHE_OWNER_ID`, leave API scopes empty and disable logging. The function verifies the caller's session and email before accessing the connection table or calling a provider.
-3. Create a separate `ai_connections` table with a required `sealed` varchar column of 1,024 characters. Turn row security off. Grant table-level create, read and update only to that same individual user. Grant no other permissions. Match `CONNECTIONS` in `main.py` to your database and table IDs. The function accesses rows with the signed-in owner's Appwrite JWT.
+3. Create a separate `ai_connections` table with a required `sealed` varchar column of 1,024 characters and an optional `keyList` text column. For existing 2.6 installations add only the optional column. Existing rows work without rewriting them. Turn row security off. Grant table-level create, read and update only to that same individual user. Grant no other permissions. Match `CONNECTIONS` in `main.py` to your database and table IDs. The function accesses rows with the signed-in owner's Appwrite JWT.
 4. Generate a 4096-bit RSA key pair in a trusted environment. Save the Base64-encoded PKCS#8 DER private key only as the function secret `NIETZSCHE_KEY_PRIVATE`. Redeploy after configuring these secrets. Treat this key as permanent for this installation. Losing or replacing it makes existing connections unreadable and requires re-entering provider keys.
-5. The browser uses Web Crypto with RSA-OAEP and SHA-256, binding each key to the owner and provider. Only ciphertext is stored in the dedicated table. The function decrypts a submitted key to check its format and later to make provider requests. The browser cannot retrieve saved plaintext through the app. Protect the Appwrite project and the account that publishes this site.
+5. The browser uses Web Crypto with RSA-OAEP and SHA-256, binding each key to the owner and provider. The `sealed` field holds the active ciphertext. The `keyList` field holds the other ciphertexts, key IDs, labels and a revision for that provider. A single row write updates the selection and key list together. The client receives labels, IDs and revisions. It cannot request stored plaintext through the function. The function decrypts a submitted key to check its format and later to make provider requests. Protect the Appwrite project and the account that publishes this site.
 6. Keep `functions/ai/providers.json` and the embedded `aiProviders` array in `index.html` identical when changing models. Run the tests in the README. The function sets all provider endpoints.
 
 ## Reference

@@ -193,15 +193,16 @@ class ConnectionTests(TestCase):
 
     def test_encrypted_owner_store_and_retrieval(self):
         token = self.seal()
-        row = {"$id": "openrouter", "sealed": token}
-        code, result = self.run_request({"action": "saveKey", "provider": "openrouter", "sealed": token},
-                                        self.user, row)
-        self.assertEqual((code, result), (200, {"saved": True, "provider": "openrouter"}))
+        store = {}
+        code, result = self.dispatch({"action": "saveKey", "provider": "openrouter", "sealed": token}, store)
+        self.assertEqual((code, result["saved"], result["provider"]), (200, True, "openrouter"))
+        row = store["openrouter"]
         write = self.open.call_args.args[0]
         self.assertTrue(write.full_url.endswith("/tables/ai_connections/rows/openrouter"))
         self.assertEqual(write.get_method(), "PUT")
         self.assertEqual(write.get_header("X-appwrite-jwt"), "session")
-        self.assertEqual(json.loads(write.data), {"data": {"sealed": token}, "permissions": []})
+        self.assertEqual(json.loads(write.data)["data"]["sealed"], token)
+        self.assertEqual(json.loads(write.data)["permissions"], [])
         self.assertNotIn(self.example, str(write.data))
         code, status = self.run_request({"action": "status"}, self.user, {"rows": [row]})
         self.assertEqual(code, 200)
@@ -246,7 +247,7 @@ class ConnectionTests(TestCase):
     def test_failed_saves_are_reported_and_no_secret_is_echoed(self):
         body = {"action": "saveKey", "provider": "openrouter", "sealed": self.seal()}
         for failure in [TimeoutError(self.example), {"$id": "openrouter", "sealed": "unexpected"}]:
-            code, result = self.run_request(body, self.user, failure)
+            code, result = self.run_request(body, self.user, {"rows": []}, failure)
             self.assertEqual(code, 503)
             self.assertNotIn(self.example, str(result))
             self.assertNotIn(body["sealed"], str(result))
@@ -254,7 +255,7 @@ class ConnectionTests(TestCase):
     def test_disconnect_requires_confirmation_and_only_affects_selected_provider(self):
         body = {"action": "disconnect", "provider": "openrouter"}
         self.assertEqual(self.run_request(body, self.user)[0], 400)
-        code, result = self.run_request(dict(body, confirm=True), self.user, {"$id": "openrouter", "sealed": "-"})
+        code, result = self.dispatch(dict(body, confirm=True, keyId="openrouter.main"), {"openrouter": {"$id": "openrouter", "sealed": self.seal()}})
         self.assertEqual((code, result["saved"]), (200, False))
         code, state = self.run_request({"action": "status"}, self.user,
                                        {"rows": [{"$id": "openrouter", "sealed": "-"},
@@ -267,6 +268,100 @@ class ConnectionTests(TestCase):
             code, _ = self.run_request({"action": action, "provider": "openai", "confirm": True}, self.user)
             self.assertEqual(code, 409)
             self.assertEqual(self.open.call_count, 1)
+
+
+    def dispatch(self, body, store):
+        def handle(req, timeout):
+            if req.full_url.endswith("/account"):
+                return response(self.user)
+            if ai.CONNECTIONS in req.full_url:
+                if req.get_method() == "GET":
+                    return response({"rows": list(store.values())})
+                provider = req.full_url.rsplit("/", 1)[-1]
+                self.assertIn(provider, ai.PROVIDERS)
+                self.assertEqual(req.get_method(), "PUT")
+                store[provider] = {"$id": provider, **json.loads(req.data)["data"]}
+                return response(store[provider])
+            self.assertIn(req.full_url, ai.ENDPOINTS.values())
+            return response({"choices": [{"message": {"content": "Hello"}}]})
+        self.open.reset_mock()
+        self.open.side_effect = handle
+        return FunctionTests.execute(self, body)
+
+    def test_multiple_keys_follow_provider_and_never_cross_accounts(self):
+        store = {}
+        def add(provider, label, value, revision=""):
+            code, result = self.dispatch({"provider": provider, "action": "saveKey", "mode": "add",
+                "sealed": self.seal(value, provider), "name": label, "revision": revision}, store)
+            self.assertEqual(code, 200)
+            return result["connection"]
+        a = add("openrouter", "Personal", self.example)
+        b = add("openrouter", "Work", "sample-second-key", a["revision"])
+        g = add("google", "Personal", "sample-google-key")
+        self.assertEqual([k["name"] for k in b["keys"]], ["Work", "Personal"])
+        code, status = self.dispatch({"action": "status"}, store)
+        self.assertEqual(status["connections"], {"openrouter": b, "google": g})
+        for row in store.values():
+            self.assertNotIn(row["sealed"], str(status))
+            self.assertNotIn("sample-", str(row))
+        def chat(provider, group, expected):
+            code, result = self.dispatch({"provider": provider, "prompt": "Hi",
+                "model": next(iter(ai.PROVIDERS[provider]["models"])), "keyId": group["keys"][0]["id"]}, store)
+            self.assertEqual(code, 200)
+            req = self.open.call_args.args[0]
+            self.assertEqual(req.full_url, ai.ENDPOINTS[provider])
+            self.assertEqual(req.get_header("Authorization"), "Bearer " + expected)
+            self.assertNotIn(expected, str(req.data) + str(result))
+        chat("google", g, "sample-google-key")
+        chat("openrouter", b, "sample-second-key")
+        code, result = self.dispatch({"action": "useKey", "provider": "openrouter",
+            "revision": b["revision"], "keyId": a["keys"][0]["id"]}, store)
+        self.assertEqual(code, 200)
+        chat("openrouter", result["connection"], self.example)
+        chat("google", g, "sample-google-key")
+        for mismatched in [b["keys"][0]["id"], g["keys"][0]["id"], None]:
+            code, _ = self.dispatch({"provider": "openrouter", "model": "vendor/text",
+                                     "prompt": "Test", "keyId": mismatched}, store)
+            self.assertEqual(code, 409)
+            self.assertEqual(self.open.call_count, 2)
+
+    def test_existing_key_preserved_on_add_remove_and_rename(self):
+        original = self.seal()
+        store = {"openrouter": {"$id": "openrouter", "sealed": original}}
+        code, status = self.dispatch({"action": "status"}, store)
+        self.assertEqual(code, 200)
+        self.assertNotIn("keyList", store["openrouter"])
+        self.assertEqual(status["connections"]["openrouter"]["keys"][0]["name"], "Key 1")
+        def edit(action, group, **extra):
+            code, result = self.dispatch({"action": action, "provider": "openrouter",
+                "keyId": group["keys"][0]["id"], "revision": group["revision"], **extra}, store)
+            self.assertEqual(code, 200)
+            return result["connection"]
+        renamed = edit("renameKey", status["connections"]["openrouter"], name="First")
+        code, added = self.dispatch({"action": "saveKey", "provider": "openrouter", "mode": "add",
+            "revision": renamed["revision"], "sealed": self.seal("other-provider-key")}, store)
+        self.assertEqual(code, 200)
+        current = added["connection"]
+        self.assertEqual(len(current["keys"]), 2)
+        after = edit("saveKey", current, mode="replace", sealed=self.seal("third-provider-key"), confirm=True)
+        self.assertEqual(len(after["keys"]), 2)
+        self.assertNotEqual(current["keys"][0]["id"], after["keys"][0]["id"])
+        left = edit("disconnect", after, confirm=True)
+        self.assertEqual(left["keys"], renamed["keys"])
+        self.assertEqual(store["openrouter"]["sealed"], original)
+
+    def test_stale_edits_bad_labels_and_unknown_ids_do_not_change_storage(self):
+        store = {"openrouter": {"$id": "openrouter", "sealed": self.seal()}}
+        original = json.dumps(store)
+        for attempt in [{"action": "useKey", "keyId": "google.main"},
+                        {"action": "disconnect", "confirm": True, "keyId": "openrouter.main", "revision": "old"},
+                        {"action": "renameKey", "keyId": "openrouter.main", "name": "<script>"},
+                        {"action": "saveKey", "mode": "add", "name": "key 1", "sealed": self.seal()},
+                        {"action": "saveKey", "mode": "replace", "keyId": "openrouter.main", "sealed": self.seal()}]:
+            code, _ = self.dispatch({"provider": "openrouter", **attempt}, store)
+            self.assertIn(code, (400, 409))
+            self.assertEqual(json.dumps(store), original)
+
 
 
 if __name__ == "__main__":
