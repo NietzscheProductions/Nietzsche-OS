@@ -191,7 +191,7 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.14.0'}
+.brand:after{content:'V2.15.0'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -212,6 +212,8 @@ button.metric{color:inherit;text-align:left}
 <link rel="stylesheet" href="monitor-page.css?v=214">
 <script src="monitor-native-dashboard.js?v=214"></script>
 <script src="monitor-page.js?v=214"></script>
+<link rel="stylesheet" href="crm.css?v=215">
+<script src="crm.js?v=215"></script>
 </head>
 <body>
 <section id="gate" aria-labelledby="gateTitle">
@@ -266,7 +268,7 @@ const navEl=document.getElementById('nav'),content=document.getElementById('cont
 // Single owner for local state and the cloud write queue. One envelope per account.
 const $ = id => document.getElementById(id);
 
-const groups = ['projects','tasks','notes','events','files','folders','contacts','activity','transactions','rules'];
+const groups = ['projects','tasks','notes','events','files','folders','contacts','crmCompanies','crmDeals','crmLog','activity','transactions','rules'];
 const clone = data => JSON.parse(JSON.stringify(data));
 const uid = prefix => prefix + (globalThis.crypto?.randomUUID?.() || Date.now()+'-'+Math.random().toString(36).slice(2));
 const isoDay = (d=new Date()) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -310,7 +312,7 @@ function normalize(value) {
       if((key==='events'||key==='transactions') && typeof item.date!=='string') throw Error('Missing date.');
     }
   }
-  return next;
+  return window.CRM ? CRM.normalize(next) : next;
 }
 function blank(){return Object.fromEntries(groups.map(key=>[key,[]]))}
 
@@ -325,7 +327,7 @@ function notify(title,message=''){
 const toast=notify;
 function resetView(){
   window.MonitorPage?.unmount?.();
-  window.Studio?.reset();document.querySelectorAll('dialog.siteChoice').forEach(d=>d.close());
+  window.CRM?.reset();window.Studio?.reset();document.querySelectorAll('dialog.siteChoice').forEach(d=>d.close());
   content.classList.remove('studioView');
   activeProject='';window.activeNoteId=null;window.noteProject='';window.calendarProject='';window.currentFolder='';
   closeSearch();closeProjectModal();$('profileMenu')?.remove();
@@ -635,7 +637,7 @@ async function openAccount(r,user,token=epoch){
   pendingLogin=null;connectionIssue='';
   $('loginCode').value='';$('loginEmail').value='';$('gateCopy').textContent='';$('gateError').textContent='';
   $('gate').hidden=true;$('shell').hidden=false;$('shell').inert=false;
-  show(location.hash==='#monitor'?'Training Monitor':location.hash==='#studio'?'Studio':'Dashboard');
+  show(location.hash==='#crm'?'CRM':location.hash==='#monitor'?'Training Monitor':location.hash==='#studio'?'Studio':'Dashboard');
   if(s.needsCache)await persist(s);
   if(s!==session)return;
   if(s.dirty && !s.conflict)queueSave(s);
@@ -958,6 +960,8 @@ function trainingMonitorPage(){
 document.addEventListener('click',e=>{
   const button=e.target.closest('#sidebar [data-page]');
   if(button)show(button.dataset.page);
+  const linkedTask=e.target.closest('[data-crm-task]');
+  if(linkedTask)window.CRM?.fromSearch(linkedTask.dataset.crmTask);
   if(!e.target.closest('#profile,#profileMenu'))$('profileMenu')?.remove();
 });
 $('menu').onclick=()=>$('sidebar').classList.toggle('open');
@@ -1004,7 +1008,7 @@ function dashboard(){
 }
 function returnToWork(defaultPage){
   if(activeProject && viewProject(activeProject))openProject(activeProject);
-  else show(currentPage==='Dashboard'?'Dashboard':defaultPage);
+  else show(['Dashboard','Calendar','CRM'].includes(currentPage)?currentPage:defaultPage);
 }
 function isOverdue(t){return !t.done && /^\d{4}-\d\d-\d\d$/.test(t.due) && t.due<isoDay()}
 function laneTasks(l){return state.tasks.filter(t=>t.status===l)}
@@ -1012,28 +1016,35 @@ function taskCard(t){
   return `<div class="taskcard" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}')">
     <button class="rowlink" onclick="editTask('${t.id}')"><b>${esc(t.title)}</b>
     <small>${esc(t.project||'No project')} · ${esc(t.priority)}</small></button>
+    ${t.crmRef&&window.CRM?`<button class="cr-tasklink" data-crm-task="${esc(t.crmRef)}">CRM · ${esc(CRM.taskLabel(t))}</button>`:''}
     <div class="actions divide"><small class="${isOverdue(t)?'late':''}">${esc(prettyDate(t.due))}</small>
     <button class="iconbtn" onclick="toggleTask('${t.id}')">${t.done?'Reopen':'Complete'}</button></div></div>`;
 }
 function moveTask(id,status){
   const t=state.tasks.find(x=>x.id===id);
   if(!t || t.status===status || !['Todo','In Progress','Done'].includes(status))return;
-  t.status=status;t.done=status==='Done';logChange(t.title+' → '+status);returnToWork('Tasks');
+  const before=t.done;t.status=status;t.done=status==='Done';window.CRM?.taskChange(t,before);logChange(t.title+' → '+status);returnToWork('Tasks');
 }
 function dropTask(e,lane){e.preventDefault();moveTask(e.dataTransfer.getData('text/plain'),lane)}
 function toggleTask(id){moveTask(id,state.tasks.find(x=>x.id===id)?.done?'Todo':'Done')}
 function editTask(id){const task=state.tasks.find(x=>x.id===id);if(task)newTask(task.project,task)}
-function newTask(project='',task){
-  form(task?'Edit task':'New task',
-    field('Task','taskName',task?.title,'text','required')+chooseProject(project)+
+function newTask(project='',task,followLink=null){
+  const linked=!!task?.crmRef || followLink!==null;
+  if(linked&&!window.CRM){notify('Reload to edit a CRM follow-up.');return}
+  form(linked?(task?'Edit follow-up':'New follow-up'):(task?'Edit task':'New task'),
+    field('Task','taskName',task?.title,'text','required')+
+    (linked?CRM.selector(task?.crmRef||followLink):'')+chooseProject(project)+
     selectField('Priority','taskPriority',['Low','Medium','High'],task?.priority||'Medium')+
     selectField('Status','taskStatus',['Todo','In Progress','Done'],task?.status||'Todo')+
-    field('Due date','taskDue',task?.due||'','date'),
-    task?'Save task':'Create task',()=>{
+    field('Due date','taskDue',task?.due||(linked?isoDay():''),'date',linked?'required min="1000-01-01" max="9999-12-31"':''),
+    linked?'Save follow-up':task?'Save task':'Create task',()=>{
       const status=value('taskStatus');
       const next={title:required('taskName'),priority:value('taskPriority'),project:value('linkProject'),
         status,done:status==='Done',due:value('taskDue')};
+      if(linked)next.crmRef=CRM.selectedLink();
+      const previous=task?.done;
       if(task)Object.assign(task,next);else state.tasks.unshift({id:uid('t'),...next});
+      if(linked)CRM.taskChange(task||state.tasks[0],previous);
       logChange((task?'Updated task · ':'Created task · ')+next.title);returnToWork('Tasks');
     });
 }
@@ -1048,19 +1059,23 @@ function calendar(){
   const title=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
   const prefix=isoDay(first).slice(0,7);
   const events=state.events.filter(e=>e.date.startsWith(prefix+'-') && (!filter || e.project===filter)).sort(byDate);
+  const follow=state.tasks.filter(t=>t.crmRef && !t.done && String(t.due).startsWith(prefix+'-') && (!filter || t.project===filter))
+    .sort((a,b)=>a.due.localeCompare(b.due));
   let cells='<div class="calcell empty"></div>'.repeat(first.getDay());
   for(let day=1;day<=new Date(year,month+1,0).getDate();day++){
     const iso=isoDay(new Date(year,month,day));
     cells+=`<div class="calcell ${iso===isoDay()?'today':''}"><button class="calnum" aria-label="Add event on ${iso}" onclick="newEvent('','${iso}')">${day}</button>
-      ${events.filter(e=>e.date===iso).map(e=>`<button class="eventpill" title="${esc(e.title)}" onclick="editEvent('${e.id}')">${esc(e.time)} ${esc(e.title)}</button>`).join('')}</div>`;
+      ${events.filter(e=>e.date===iso).map(e=>`<button class="eventpill" title="${esc(e.title)}" onclick="editEvent('${e.id}')">${esc(e.time)} ${esc(e.title)}</button>`).join('')}
+      ${follow.filter(t=>t.due===iso).map(t=>`<button class="eventpill cr-cal" aria-label="Follow-up · ${esc(t.title)}" onclick="editTask('${t.id}')">CRM · ${esc(t.title)}</button>`).join('')}</div>`;
   }
   content.innerHTML=header('WORKSPACE','Calendar','Select a day to add an event or select an event to edit it.',
     `<div class="actions"><select aria-label="Filter by project" class="select" onchange="window.calendarProject=this.value;calendar()"><option value="">All projects</option>${options(state.projects.map(p=>p.name),filter)}</select>
     <button class="primary" onclick="newEvent()">+ Event</button></div>`)+`<div class="card">
-    <div class="cardhead"><h3>${title} · ${events.length} events</h3>
+    <div class="cardhead"><h3>${title} · ${events.length} events${follow.length?' · '+follow.length+' follow-ups':''}</h3>
     <div class="actions"><button class="iconbtn" aria-label="Previous month" onclick="changeMonth(-1)">‹</button>
     <button class="iconbtn" onclick="changeMonth(0)">Today</button><button class="iconbtn" aria-label="Next month" onclick="changeMonth(1)">›</button></div></div>
     <div class="body calendarBody"><div class="calgrid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="calcell calhead">${d}</div>`).join('')}${cells}</div>
+    ${follow.map(t=>`<div class="project"><button class="rowlink" onclick="editTask('${t.id}')"><b>${esc(t.title)}</b><span>${esc(t.due)} · CRM · ${esc(window.CRM?.taskLabel(t))}</span></button></div>`).join('')}
     ${events.map(e=>`<div class="project"><button class="rowlink" onclick="editEvent('${e.id}')"><b>${esc(e.title)}</b><span>${esc(e.date)} · ${esc(e.time)} · ${esc(e.project||'No project')}</span></button></div>`).join('')}</div></div>`;
 }
 function editEvent(id){const e=state.events.find(x=>x.id===id);if(e)newEvent(e.project,e.date,e)}
@@ -1138,7 +1153,10 @@ state.projects=state.projects.filter(x=>x.id!==id);state.tasks=state.tasks.filte
 function notesPage(){const filter=window.noteProject||'';const notes=state.notes.filter(n=>!filter||n.project===filter);const n=notes.find(x=>x.id===window.activeNoteId)||notes[0];window.activeNoteId=n?.id||null;const toolbar=`<div style="display:flex;gap:8px"><select class="select" style="width:auto" onchange="window.noteProject=this.value;notesPage()"><option value="">All projects</option>${state.projects.map(p=>`<option value="${esc(p.name)}" ${filter===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="primary" onclick="newNote()">+ Note</button></div>`;content.innerHTML=header('WORKSPACE','Notes','Write, capture and organize ideas.',toolbar)+`<div class="card"><div class="noteboard"><div class="notelist">${notes.map(x=>`<div class="noteitem ${x.id===window.activeNoteId?'active':''}" onclick="selectNote('${x.id}')"><b>${esc(x.title)}</b><div><small style="color:var(--muted)">${esc(x.project||'No project')} · ${esc(x.updated)}</small></div></div>`).join('')||'<p style="padding:10px;color:var(--muted)">No notes.</p>'}</div><div class="editor">${n?`<input id="noteTitle" value="${esc(n.title)}" oninput="updateNote()"><div class="chip" style="display:inline-block;margin:10px 0">${esc(n.project||'No project')}</div><textarea id="noteBody" oninput="updateNote()">${esc(n.body)}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="danger" onclick="deleteNote('${n.id}')">Delete</button><span class="chip" id="noteSave" style="margin-left:auto">${esc(statusOf())}</span></div>`:'<p style="color:var(--muted)">Create a note to begin.</p>'}</div></div></div>`}
 function selectNote(id){window.activeNoteId=id;notesPage()}function updateNote(){const n=state.notes.find(x=>x.id===window.activeNoteId);if(!n)return;n.title=document.getElementById('noteTitle').value||'Untitled';n.body=document.getElementById('noteBody').value;n.updated='just now';save();const title=document.querySelector('.noteitem.active b');if(title)title.textContent=n.title}
 function filesPage(){const current=window.currentFolder||'',folders=state.folders.filter(f=>(f.parent||'')===current),files=state.files.filter(f=>(f.folder||'')===current);content.innerHTML=header('WORKSPACE','Files','Organize text files and older file records by folder and project.','<div style="display:flex;gap:8px"><button class="secondary" onclick="newFolder()">+ Folder</button><button class="primary" onclick="newFile()">+ New File</button></div>')+`<div class="card"><div class="filetoolbar"><button class="secondary" onclick="goRootFolder()">Workspace</button>${current?`<button class="secondary" onclick="goParentFolder()">← Up</button><span class="chip">${esc(current)}</span>`:''}<span class="chip" style="margin-left:auto">${files.length} files · ${folders.length} folders</span></div>${folders.map(f=>`<div class="folderrow"><span>▰ ${esc(f.name)}</span><button class="iconbtn" onclick="openFolder('${f.id}')">Open</button></div>`).join('')||'<div style="padding:12px 16px;color:var(--muted)">No folders here.</div>'}<div class="folderrow" style="font-size:11px;color:var(--muted)">FILES</div><div class="filegrid">${files.map(f=>`<div class="fileitem" onclick="fileMenu('${f.id}')"><div class="fileicon">□</div><b>${esc(f.name)}</b><small>${esc(f.type)} · ${esc(f.size)}${f.project?' · '+esc(f.project):''}</small></div>`).join('')||'<div style="padding:12px;color:var(--muted)">No files here.</div>'}</div></div>`}
-function crm(){content.innerHTML=header('WORKSPACE','CRM','Contacts, prospects and clients.','<button class="primary" onclick="newContact()">+ Contact</button>')+`<div class="grid4"><div class="metric"><small>CONTACTS</small><strong>${state.contacts.length}</strong></div><div class="metric"><small>CLIENTS</small><strong>${state.contacts.filter(c=>c.status==='Client').length}</strong></div><div class="metric"><small>LEADS</small><strong>${state.contacts.filter(c=>c.status==='Lead').length}</strong></div><div class="metric"><small>PROSPECTS</small><strong>${state.contacts.filter(c=>c.status==='Prospect').length}</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>CONTACTS</h3></div><div class="body">${state.contacts.map(c=>`<div class="project"><div><b>${esc(c.name)}</b><div><span>${esc(c.company)} · ${esc(c.email)}</span></div></div><span class="chip">${esc(c.status)}</span></div>`).join('')}</div></div>`}function newContact(){const name=prompt('Name');if(!name?.trim())return;state.contacts.unshift({id:'c'+Date.now(),name:name.trim(),company:prompt('Company')||'',email:prompt('Email')||'',status:prompt('Status: Lead, Client, Prospect','Lead')||'Lead'});save();crm()}
+function crm(){
+  if(window.CRM)CRM.paint();
+  else content.innerHTML=header('WORKSPACE','CRM','CRM could not load. Reload Nietzsche OS to try again.');
+}
 function analytics(){const done=state.tasks.filter(t=>t.done).length;content.innerHTML=header('SYSTEM','Analytics','Operational metrics from your workspace.','<button class="iconbtn" onclick="show(\'Dashboard\')">Back</button>')+`<div class="grid4"><div class="metric"><small>PROJECTS</small><strong>${state.projects.length}</strong></div><div class="metric"><small>OPEN TASKS</small><strong>${state.tasks.length-done}</strong></div><div class="metric"><small>COMPLETED</small><strong>${done}</strong></div><div class="metric"><small>AVG PROJECT</small><strong>${Math.round(state.projects.reduce((a,p)=>a+p.progress,0)/Math.max(1,state.projects.length))}%</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>PROJECT PERFORMANCE</h3></div><div class="body">${state.projects.map(p=>`<div class="project"><div style="flex:1"><b>${esc(p.name)}</b><div class="bar"><i style="width:${p.progress}%"></i></div></div><span>${p.progress}%</span></div>`).join('')}</div></div>`}
 function comingSoon(target=content,label='Nietzsche AI'){
   target.innerHTML=`<section class="comingSoon" aria-labelledby="comingTitle">
@@ -1160,8 +1178,8 @@ function comingSoon(target=content,label='Nietzsche AI'){
 }
 
 function openSearch(){if(!session||searchOpen)return;searchOpen=true;const d=document.createElement('div');d.className='palette';d.id='searchOverlay';d.innerHTML=`<div class="palettebox"><input id="searchInput" autofocus placeholder="Search or run a command…"><div class="palette-results" id="searchResults"></div></div>`;document.body.appendChild(d);d.onclick=e=>{if(e.target===d)closeSearch()};document.getElementById('searchInput').oninput=e=>search(e.target.value);search('');$('searchInput').focus()}function closeSearch(){document.getElementById('searchOverlay')?.remove();searchOpen=false}
-function search(q){const r=document.getElementById('searchResults');const term=q.toLowerCase().trim(),rows=[];[...nav,["Settings"],["Admin"]].forEach(([n])=>{if(!term||(n==='AI'?'Nietzsche AI':n).toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="nav" data-page="${n}"><b>Open ${n==='AI'?'Nietzsche AI':n}</b><span>Navigation</span></div>`)});[['New Project','newproject'],['New Task','newtask'],['New Note','newnote'],['New Event','newevent']].forEach(([n,c])=>{if(!term||(n==='AI'?'Nietzsche AI':n).toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="${c}"><b>${n}</b><span>Command</span></div>`)});state.projects.filter(p=>p.name.toLowerCase().includes(term)).slice(0,8).forEach(p=>rows.push(`<div class="palrow" data-cmd="project" data-id="${p.id}"><b>${esc(p.name)}</b><span>Project</span></div>`));r.innerHTML=rows.slice(0,20).join('')||'<div style="padding:14px;color:var(--muted)">No matches.</div>'}
-document.addEventListener('click',e=>{const row=e.target.closest('.palrow');if(!row)return;const c=row.dataset.cmd;if(c==='nav')show(row.dataset.page);else if(c==='newproject')newProject();else if(c==='newtask')newTask();else if(c==='newnote')newNote();else if(c==='newevent')newEvent();else if(c==='project')openProject(row.dataset.id);closeSearch()});document.addEventListener('keydown',e=>{if(!session||$('editDialog')?.open||busy)return;if(e.key==='Escape'){closeSearch();closeProjectModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$("projectModal"))openSearch()}});
+function search(q){const r=document.getElementById('searchResults');const term=q.toLowerCase().trim(),rows=[];[...nav,["Settings"],["Admin"]].forEach(([n])=>{if(!term||(n==='AI'?'Nietzsche AI':n).toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="nav" data-page="${n}"><b>Open ${n==='AI'?'Nietzsche AI':n}</b><span>Navigation</span></div>`)});[['New Project','newproject'],['New Task','newtask'],['New Note','newnote'],['New Event','newevent']].forEach(([n,c])=>{if(!term||(n==='AI'?'Nietzsche AI':n).toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="${c}"><b>${n}</b><span>Command</span></div>`)});state.projects.filter(p=>p.name.toLowerCase().includes(term)).slice(0,8).forEach(p=>rows.push(`<div class="palrow" data-cmd="project" data-id="${p.id}"><b>${esc(p.name)}</b><span>Project</span></div>`));if(term && window.CRM)rows.push(...CRM.searchRows(term));r.innerHTML=rows.slice(0,20).join('')||'<div style="padding:14px;color:var(--muted)">No matches.</div>'}
+document.addEventListener('click',e=>{const row=e.target.closest('.palrow');if(!row)return;const c=row.dataset.cmd;if(c==='nav')show(row.dataset.page);else if(c==='newproject')newProject();else if(c==='newtask')newTask();else if(c==='newnote')newNote();else if(c==='newevent')newEvent();else if(c==='project')openProject(row.dataset.id);else if(c==='crm')window.CRM?.fromSearch(row.dataset.id);closeSearch()});document.addEventListener('keydown',e=>{if(!session||$('editDialog')?.open||busy)return;if(e.key==='Escape'){closeSearch();closeProjectModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$("projectModal"))openSearch()}});
 function money(cents){return (cents/100).toLocaleString('en-US',{style:'currency',currency:'USD'})}
 function finance(){
   const rows=[...state.transactions].sort((a,b)=>b.date.localeCompare(a.date));
@@ -1225,7 +1243,7 @@ $('notify').onclick=()=>{
   else rows.forEach(r=>notify(r.title,r.items.map(i=>i.title).join(', ')));
 };
 
-window.addEventListener('hashchange',()=>{if(session&&location.hash==='#studio')show('Studio');if(session&&location.hash==='#monitor')show('Training Monitor')});
+window.addEventListener('hashchange',()=>{if(session&&location.hash==='#crm')show('CRM');if(session&&location.hash==='#studio')show('Studio');if(session&&location.hash==='#monitor')show('Training Monitor')});
 window.ready=boot();
 
 </script>

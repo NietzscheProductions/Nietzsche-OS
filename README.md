@@ -1,8 +1,20 @@
-# Nietzsche OS 2.14.0
+# Nietzsche OS 2.15.0
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
 Enter your email address and select **Send sign-in code**. Type the six digits from your email into Nietzsche OS. The same email opens the same workspace on another device. A new account starts with an empty workspace. Use **Account → Sign out** when you finish on a shared device.
+
+## CRM
+
+[Open CRM](https://nietzscheproductions.github.io/Nietzsche-OS/?v=215#crm) after signing in. Each account uses its existing private workspace. Older contacts keep their details and custom statuses. Matching company names are grouped without regard to case or extra spaces.
+
+1. Choose **New contact** or **Import CSV**. Type a company name to create it or choose an existing one. Open a contact or company to edit it, review related deals, record a call, email, meeting or note, and schedule a follow-up. You can also find records with Command-K or Ctrl-K.
+2. Choose **New deal**, link a contact or company, and enter a USD value. Drag a deal between open stages or use its stage menu to mark it won or lost. **Pipeline → List** includes closed deals. Stage changes set a default probability, which you can adjust in **Edit** for an open deal. Forecast adds each open amount multiplied by its probability. Win rate uses only closed deals. These metrics cover the whole workspace. Deal values do not create Finance entries.
+3. **Follow-ups** use the same records as Tasks. Open follow-ups also appear on Calendar. Edit or complete one from any of those views. A contact shows activity on its deals, and a company includes activity for linked contacts and deals. Logging an email or a call records it manually. No messages or automated reminders are sent.
+
+For contact import, use a comma-separated file with a header row and a Name column. Optional fields are Company, Job title, Email, Phone, Status, Source, Tags and Notes. Review the preview before confirming. Imports skip invalid rows, matching email addresses, and matching names plus company when email is blank. The limit is 1,000 rows and 1 MB per import.
+
+**Export CSV** downloads the filtered contacts, companies or deals. Use **Settings → Export JSON** for a full backup with relationships, tasks and history. Keep exported files private.
 
 ## ML Studio
 
@@ -52,6 +64,8 @@ The Nietzsche AI tab displays **Coming soon**. Opening it makes no provider requ
 
 ## Running and testing
 
-No build step is needed. See [Appwrite setup](APPWRITE-SETUP.md) for hosting requirements. Run `node --test tests/workspace.test.cjs` on Node.js 24. These offline tests simulate Appwrite, browser storage and DOM controls. No credentials are required. With Python Playwright and its Chromium and WebKit browsers installed, run `python3 tests/web_tabs.py` for offline browser tests.
+No build step is needed. See [Appwrite setup](APPWRITE-SETUP.md) for hosting requirements. Run `node --test tests/*.test.cjs` on Node.js 24. These offline tests simulate Appwrite, browser storage and DOM controls. No credentials are required. With Python Playwright and its Chromium and WebKit browsers installed, run `python3 tests/web_tabs.py` for offline browser tests.
+
+Run `python3 tests/crm_browser.py` with Python Playwright and Chromium to exercise CRM in a simulated signed-in workspace. Set `CHROMIUM_PATH` if using a local browser executable.
 
 File entries contain text or metadata. Reminders run inside the app.
