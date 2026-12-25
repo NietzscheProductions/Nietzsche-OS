@@ -89,6 +89,16 @@
     current.url=url;current.title='';current.error='';current.loading=true;
     editingAddress=false;$('address').blur();render();send('open',current.id,url);
   }
+  // A named, fixed Nietzsche tool is opened only by its own launcher.
+  // Its separate ChatGPT authorization is still enforced by the monitor host.
+  // Arbitrary addresses and other websites always use navigate()/Sites.go().
+  function openMonitor(asNew=false){
+    if(!web||!current)return;
+    if(asNew||current.kind==='books')newTab();
+    const href=Sites.monitorURL;
+    WebViews.visit(current,href);
+    render();
+  }
   function anchor(el,url){
     el.href=url;el.target='_blank';el.rel='noopener noreferrer';
     el.onclick=e=>{e.preventDefault();navigate(url,e.metaKey||e.ctrlKey||e.shiftKey)};
@@ -107,7 +117,7 @@
       b.onclick=e=>navigate(b.dataset.link,e.metaKey||e.ctrlKey||e.shiftKey);
       resources.append(b);
     }
-    const monitor=node('button','Training Monitor');monitor.dataset.link=Sites.monitorURL;monitor.onclick=e=>navigate(Sites.monitorURL,e.metaKey||e.ctrlKey||e.shiftKey);resources.append(monitor);
+    const monitor=node('button','Training Monitor');monitor.dataset.link=Sites.monitorURL;monitor.onclick=e=>openMonitor(e.metaKey||e.ctrlKey||e.shiftKey);resources.append(monitor);
     WebViews.init(navigate);
   }
   $('search').onsubmit=e=>{e.preventDefault();navigate($('query').value)};
@@ -272,8 +282,8 @@
       selectTab(tabs[dest]);current.el.firstChild.focus();
     };
     newTab();
-    // This fixed tool route still calls the regular site-approval dialog.
-    if(new URLSearchParams(location.search).get('tool')==='monitor')navigate(Sites.monitorURL);
+    // Opening the dedicated Training Monitor tool displays it in this tab.
+    if(new URLSearchParams(location.search).get('tool')==='monitor')openMonitor();
     return;
   }
   window.nativeEvent=(event)=>{

@@ -14,8 +14,8 @@ window.WebViews=(()=>{
   function button(label,fn,cls){
     const el=node('button',label,cls);el.type='button';el.onclick=fn;return el;
   }
-  function outside(url){
-    const a=node('a','Open externally ↗','outLink');
+  function outside(url,label='Open externally ↗'){
+    const a=node('a',label,'outLink');
     a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';
     a.title='Open this link in your system browser';return a;
   }
@@ -58,12 +58,12 @@ window.WebViews=(()=>{
       card.append(label,node('h2',isMonitor?'Private training monitor':u.hostname),node('p',isMonitor?message+' The monitor uses a separate ChatGPT sign-in; Nietzsche OS never reads or copies its training data.':message),actions);
       area.append(card);panel.append(area);
       if(other)actions.append(button('Review '+other.host,()=>navigate(other.origin+'/',true),'pill'));
-      if(canFrame)actions.append(button('Try in tab',embed));
+      if(canFrame)actions.append(button(isMonitor?'Reload inside Nietzsche':'Try in tab',embed));
       if(u.protocol==='http:'){
         const secure=new URL(href);secure.protocol='https:';
         actions.append(button('Try HTTPS',()=>navigate(secure.href),'pill'));
       }
-      actions.append(outside(href));
+      actions.append(outside(href,isMonitor?'Sign in separately if needed':'Open externally ↗'));
       const query=u.searchParams.get('q');
       if(query&&['google.com','www.google.com','duckduckgo.com','www.duckduckgo.com'].includes(u.hostname))
         actions.prepend(button('Search with Bing here',()=>navigate('https://www.bing.com/search?q='+encodeURIComponent(query)),'pill'));
@@ -96,6 +96,19 @@ window.WebViews=(()=>{
       });
       const site=doc.createElement('iframe');
       site.title=u.hostname;
+      if(isMonitor){
+        // OpenAI Sites sends a credential-free login-required status from its
+        // iframe. Validate both origin and the exact child window; never receive
+        // credentials or treat messages as proof of authentication.
+        wrapper.contentWindow?.addEventListener('message',event=>{
+          if(!wrapper.isConnected||event.origin!==u.origin||event.source!==site.contentWindow||event.data?.type!=='openai-sites-login-required')return;
+          hint.textContent='ChatGPT sign-in required · sign in separately, then reload this tab';
+          if(!status.querySelector('.monitorSignIn')){
+            const signIn=outside(Sites.monitorURL,'Sign in to monitor');signIn.classList.add('monitorSignIn');
+            status.append(signIn,button('Reload inside Nietzsche',embed));
+          }
+        });
+      }
       // The owner-approved private monitor needs its own origin for authenticated API calls.
       // This exception is exact-origin only; the wrapper still disallows navigation elsewhere and the monitor cannot access the OS origin.
       site.setAttribute('sandbox',isMonitor?'allow-scripts allow-forms allow-same-origin':'allow-scripts allow-forms');

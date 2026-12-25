@@ -31,11 +31,10 @@ def check(browser):
     p.set_default_timeout(6000)
     p.goto(BASE+'?studio=1&tool=monitor')
     dialog=p.locator('.siteChoice')
-    assert dialog.inner_text().find(MONITOR.rstrip('/'))>=0
-    assert not requests
-    dialog.get_by_text('Open once',exact=True).click()
     frame=p.frame_locator('.webSurface:visible').frame_locator('iframe')
     frame.get_by_text('Fixture telemetry received',exact=True).wait_for()
+    assert dialog.count()==0
+    assert len(context.pages)==1
     site=p.locator('.webSurface:visible').content_frame.locator('iframe')
     assert 'allow-same-origin' in site.get_attribute('sandbox')
     assert 'allow-popups' not in site.get_attribute('sandbox')
@@ -45,6 +44,8 @@ def check(browser):
     p.get_by_text('Page not showing?',exact=True).click()
     assert 'sign in' in p.locator('.viewCard').inner_text()
     assert p.locator('.outLink').get_attribute('rel')=='noopener noreferrer'
+    p.get_by_text('Reload inside Nietzsche',exact=True).click()
+    frame.get_by_text('Fixture telemetry received',exact=True).wait_for()
     p.click('#newTab')
     p.fill('#address',LOOKALIKE)
     p.press('#address','Enter')

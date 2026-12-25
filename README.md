@@ -1,4 +1,4 @@
-# Nietzsche OS 2.11.0
+# Nietzsche OS 2.12.0
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
@@ -12,7 +12,7 @@ Enter your email address and select **Send sign-in code**. Type the six digits f
 - **Datasets** records source paths, versions and split notes. **Lab book** keeps observations tied to a project.
 - **Compare** shows changes from a baseline only for distinct runs with matching nonempty evaluation set and tokenizer IDs. Accuracy changes are percentage points. Confirm the scoring method and test examples yourself.
 - **Research** opens a tabbed browser. Choose **+** to open another tab, or use the star to bookmark the starting link. Minimize Research to keep pages open while working in Studio. The desktop records results manually or from JSON. It does not start training jobs.
-- **Training Monitor** opens the existing private Nietzsche dashboard in a dedicated Studio window. [Open the monitor tool](https://nietzscheproductions.github.io/Nietzsche-OS/#monitor). After site approval, the dashboard attempts to load in its own tab. It retains its separate ChatGPT authentication and Google Drive authorization; Nietzsche OS never receives telemetry or connector credentials. If embedded authentication is blocked, use **Open externally** to sign in and view the private dashboard.
+- **Training Monitor** opens the existing private Nietzsche dashboard in a dedicated Studio window. [Open the monitor tool](https://nietzscheproductions.github.io/Nietzsche-OS/#monitor). The named Training Monitor tool opens its fixed private dashboard directly in a full Studio tab; other website addresses still require ordinary site permission. If ChatGPT sign-in is required, sign in separately using the explicit control, then reload the internal tab. It retains its separate ChatGPT authentication and Google Drive authorization; Nietzsche OS never receives telemetry or connector credentials. If embedded authentication is blocked, use **Open externally** to sign in and view the private dashboard.
 
 ### Browsing controls
 

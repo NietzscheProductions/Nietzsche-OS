@@ -80,6 +80,8 @@ window.Studio=(()=>{
     let win=get('lab-'+k);
     if(!win){positions[k]={};mount(k);size(k,Math.min(685,get('labArea').clientWidth*.84),get('labArea').clientHeight*.91,(top*25)%115,(top*12)%50)}
     focus(k);
+    // The dedicated monitor immediately uses the full Studio workspace.
+    if(k==='monitor')get('lab-monitor').classList.add('full');
   }
   function hide(k,close){
     const win=get('lab-'+k);
@@ -222,14 +224,14 @@ window.Studio=(()=>{
   function trainingMonitor(el){
     if(!window.Sites?.monitorURL){el.textContent='Training monitor is unavailable. Reload Nietzsche and try again.';return}
     if(Sites.native){
-      el.innerHTML='<div class="labEmpty"><strong>Private training monitor</strong><p>View live telemetry, full loss and accuracy history, and checkpoint comparisons. The monitor requires its own ChatGPT authorization.</p><button class="gold" id="secureMonitor">Open private monitor</button></div>';
-      get('secureMonitor').onclick=()=>{if(visible())Sites.go(Sites.monitorURL)};
+      el.innerHTML='<div class="labEmpty"><strong>Private training monitor</strong><p>View live telemetry, full loss and accuracy history, and checkpoint comparisons. The monitor requires its own ChatGPT authorization.</p><a class="gold" id="secureMonitor" target="_blank" rel="noopener noreferrer">Open monitor in Nietzsche tab</a></div>';
+      const link=get('secureMonitor');link.href=Sites.monitorURL;link.onclick=e=>{if(!visible())e.preventDefault()};
       return;
     }
     const frame=document.createElement('iframe');
     frame.title='Nietzsche private training monitor';
     frame.id='monitorBrowser';
-    frame.src='browser/?studio=1&tool=monitor&v=211';
+    frame.src='browser/?studio=1&tool=monitor&v=212';
     frame.onVisit=()=>{
       if(!visible()||!frame.isConnected)return;
       focus('monitor');get('lab-monitor').classList.add('full');
@@ -244,7 +246,7 @@ window.Studio=(()=>{
       const frame=document.createElement('iframe');
       frame.title='Nietzsche research browser';
       frame.id='researchBrowser';
-      frame.src='browser/?studio=1&v=211';
+      frame.src='browser/?studio=1&v=212';
       // Keep this frame mounted while using the dock or minimizing Research.
       // The same-origin browser UI creates a separate sandbox for each site.
       frame.onVisit=()=>{
