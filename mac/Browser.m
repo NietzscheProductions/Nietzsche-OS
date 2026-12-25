@@ -149,9 +149,14 @@ static BOOL webURL(NSURL *url) {
     self.panel.navigationDelegate=self;
     [self.window.contentView addSubview:self.panel];
     self.start=[NSBundle.mainBundle URLForResource:@"index" withExtension:@"html"];
-    [self.panel loadFileURL:self.start allowingReadAccessToURL:self.start.URLByDeletingLastPathComponent];
+    [self loadPanel];
     [self.window makeKeyAndOrderFront:nil];
     [NSApp activateIgnoringOtherApps:YES];
+}
+- (void)loadPanel {
+    NSString *html=[NSString stringWithContentsOfURL:self.start encoding:NSUTF8StringEncoding error:NULL];
+    if(!html){NSAlert *a=[NSAlert new];a.messageText=@"The bundled toolbar is missing.";[a runModal];return;}
+    [self.panel loadHTMLString:html baseURL:nil];
 }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return YES; }
 - (void)emit:(NSString *)op tab:(NSNumber *)idx value:(id)value {
@@ -253,7 +258,7 @@ static BOOL webURL(NSURL *url) {
  decisionHandler:(void (^)(WKNavigationActionPolicy))done {
     NSURL *url=a.request.URL;
     if(v==self.panel){
-        done([url isEqual:self.start]?WKNavigationActionPolicyAllow:WKNavigationActionPolicyCancel);
+        done([url.absoluteString isEqualToString:@"about:blank"]?WKNavigationActionPolicyAllow:WKNavigationActionPolicyCancel);
         return;
     }
     if(!a.targetFrame){
@@ -297,8 +302,16 @@ static BOOL webURL(NSURL *url) {
     if(v==self.panel){
         self.started=NO;
         for(NSNumber *idx in self.pages.allKeys)[self discard:idx];
-        [v reload];
+        [self loadPanel];
     }else [self state:v committed:NO error:@"The page stopped responding. Reload to try again."];
+}
+- (void)webView:(WKWebView *)v runOpenPanelWithParameters:(WKOpenPanelParameters *)params initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(NSArray<NSURL *> *))done {
+    if(v!=self.front||!frame.isMainFrame){done(nil);return;}
+    NSOpenPanel *panel=[NSOpenPanel openPanel];
+    panel.message=[NSString stringWithFormat:@"Select a file to share with %@",v.URL.host];
+    panel.allowsMultipleSelection=params.allowsMultipleSelection;
+    panel.canChooseDirectories=NO;panel.canChooseFiles=YES;
+    done([panel runModal]==NSModalResponseOK?panel.URLs:nil);
 }
 - (NSAlert *)alert:(WKWebView *)v text:(NSString *)text {
     NSAlert *a=[NSAlert new];a.messageText=v.URL.host?:@"Web page";a.informativeText=text;

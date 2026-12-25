@@ -21,7 +21,11 @@ window.Sites=(()=>{
   function btn(txt,fn){
     const b=el('button',txt);b.type='button';b.onclick=fn;return b;
   }
-  function go(raw,open=url=>window.open(url,'_blank','noopener,noreferrer')){
+  function external(url){
+    if(!native)return window.open(url,'_blank','noopener,noreferrer');
+    const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.click();
+  }
+  function go(raw,open=external){
     let u;
     try{u=new URL(raw)}catch{return false}
     if(!['https:','http:'].includes(u.protocol)||!u.host||u.username||u.password)return false;
