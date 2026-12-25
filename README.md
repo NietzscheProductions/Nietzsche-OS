@@ -1,4 +1,4 @@
-# Nietzsche OS 2.17.0
+# Nietzsche OS 2.17.1
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
@@ -31,11 +31,8 @@ For contact import, use a comma-separated file with a header row and a Name colu
 
 [Open the desktop](https://nietzscheproductions.github.io/Nietzsche-OS/#studio) or select **Studio** after signing in. Start in Personal lab or use **+** to create a project. Its records belong to your account. Use the dock to switch tools. Drag a window by its title bar, resize from its lower corner or use **Arrange**. On a phone, each tool fills the desktop.
 
-**Runs** connects automatically to the owner-private Training Monitor. If prompted, choose **Sign in** for the monitor, return to [ML Studio](https://nietzscheproductions.github.io/Nietzsche-OS/?v=2160#studio) and select **Refresh**. Studio checks for updates every five seconds while Runs or Compare is open and the workspace is visible. It reconnects after the workspace verifies your session again.
-
-- **Auto** follows the active model and **Latest evaluation** follows its latest scores. Choose a version or epoch to hold it in view. **Earlier results** loads older reports. Live training loss, the latest checkpoint in Drive and the selected evaluation can refer to different epochs.
-- **Checkpoint folder** opens the model’s Drive folder. Model weights stay in Drive. The feed is read-only across projects. **Review & save** opens a copy of the selected results for this project. Only choosing **Save run** stores that copy. Future updates leave it unchanged.
-- **Compare** includes saved monitor evaluations alongside your project runs. To calculate changes, review and save two runs with matching, nonempty evaluation set and tokenizer IDs. Confirm the scoring method and test examples yourself. Accuracy changes are in percentage points.
+- **Runs** shows saved experiments for the selected project. Use the separate [Training Monitor](https://nietzscheproductions.github.io/Nietzsche-OS/#monitor) tab for live progress and checkpoints. The Studio dock shortcut opens that tab.
+- **Compare** lists saved runs from the current project. Changes appear for two distinct runs with matching, nonempty evaluation set and tokenizer IDs. Confirm the scoring method and test examples yourself. Accuracy changes are in percentage points.
 - **Log run** records a planned, running, paused or evaluated experiment. Import a JSON evaluation and review the selected epoch before saving. The importer accepts a single object or a report containing rows or scores. Use fractions for accuracy, percentages for accuracy_percent, and JSON numbers for loss and perplexity. No prompts, raw reports or weights are uploaded by the importer. Checkpoint references and dataset IDs visible in the form are part of the saved record.
 - **Datasets** records source paths, versions and split notes. **Lab book** keeps observations tied to a project.
 - **Research** stays in the Studio dock and shows **Coming soon**, like Nietzsche AI. Opening it leaves your workspace and bookmarks unchanged.
@@ -83,6 +80,6 @@ No build step is needed. See [Appwrite setup](APPWRITE-SETUP.md) for hosting req
 
 Run `python3 tests/automations_browser.py` for the automation editor, preview, CRM follow-ups, reminders, schedule, run history and backup import checks. Run `python3 tests/crm_browser.py` with Python Playwright and Chromium to exercise CRM in a simulated signed-in workspace. Set `CHROMIUM_PATH` if using a local browser executable.
 
-Run `python3 tests/studio_training.py` with Python Playwright for the automatic feed, history, private sign-in and workspace cleanup tests. Set `CHROMIUM_PATH` for a local executable and `WEBKIT_PATH` to include WebKit. The tests simulate both accounts and all training data.
+Run `python3 tests/studio_training.py` with Python Playwright to check that Studio uses saved project runs, manual import works and only the dedicated Training Monitor page opens a private connection. Set `CHROMIUM_PATH` for a local executable and `WEBKIT_PATH` to include WebKit. The test simulates the workspace and monitor.
 
 File entries contain text or metadata. Reminders run inside the app.

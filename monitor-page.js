@@ -10,7 +10,7 @@ window.MonitorPage=(()=>{
  const response=(ok,status,data)=>({ok,status,json:async()=>data});
  const authError=()=>response(false,401,{status:'reauthentication_required',message:'Sign in to the private monitor. If the browser blocks embedded sign-in, use Connect data window.',connect:true});
  const unavailable=(message='Private data connection unavailable. Retrying automatically; you can also select Refresh.')=>response(false,502,{status:'connection_unavailable',message,needsWindow:true});
- function transport(area,status,onAuth){
+ function transport(area,status){
   let frame=null,popup=null,port=null,mode='frame',state='connecting',closed=false,sequence=0,retries=0,retryAt=0,lastIssue='';
   const waiting=new Set(),pending=new Map(),nonce=crypto.randomUUID();
   const setStatus=text=>{if(status)status.textContent=text};
@@ -20,7 +20,7 @@ window.MonitorPage=(()=>{
   function settle(next){
    state=next;
    if(next==='ready'){retries=0;retryAt=0;lastIssue='';setStatus(mode==='popup'?'First-party data connection ready':'Private data connection authenticated')}
-   if(next==='auth'){setStatus('ChatGPT sign-in required.');finishPending(authError());onAuth?.()}
+   if(next==='auth'){setStatus('ChatGPT sign-in required.');finishPending(authError())}
    wakeWaiters(next);
   }
   function detach(closeWindow=true){
@@ -123,5 +123,5 @@ window.MonitorPage=(()=>{
   observer?.observe(document.body,{childList:true,subtree:true});
   mounted={dispose(){observer?.disconnect();dashboard.dispose();data.close();content.classList.remove('monitorCritical');host.remove()}};
  }
- return {mount,unmount,connectStudio:(area,onAuth)=>transport(area,null,onAuth),monitor};
+ return {mount,unmount};
 })();

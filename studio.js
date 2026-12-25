@@ -2,7 +2,7 @@
 // in memory. Only the reviewed fields get saved, never raw prompts or weights.
 window.Studio=(()=>{
   const apps={runs:['◫','Runs'],data:['▤','Datasets'],compare:['⇄','Compare'],notes:['✎','Lab book'],web:['◎','Research'],monitor:['▥','Training Monitor']};
-  let project='',top=1,positions={},cancelDrag=null,training=null;
+  let project='',top=1,positions={},cancelDrag=null;
   const get=id=>document.getElementById(id);
   const visible=()=>window.Studio&&typeof session!=='undefined'&&session&&currentPage==='Studio';
   const items=key=>(state[key]||[]).filter(r=>(r.projectId||'')===project);
@@ -38,33 +38,7 @@ window.Studio=(()=>{
     return !!(a&&b&&a.id!==b.id&&a.benchmark&&a.tokenizer&&a.benchmark===b.benchmark&&a.tokenizer===b.tokenizer);
   }
   function reset(){
-    stopTraining();
     cancelDrag?.();project='';positions={};top=1;
-  }
-  function stopTraining(){
-    if(!training)return;
-    training.close();training=null;
-    // Clear private options even if the OS kept the windows while hidden.
-    const compare=get('body-compare');
-    if(compare)compare.replaceChildren();
-  }
-  function syncTraining(){
-    if(!window.StudioTraining||!window.MonitorPage?.connectStudio)return;
-    const wanted=()=>visible()&&!document.hidden&&!get('shell').hidden&&
-      ['runs','compare'].some(k=>get('lab-'+k)?.hidden===false);
-    if(!wanted()){stopTraining();return}
-    if(training)return;
-    const account=session,area=get('labArea');
-    try{
-      training=StudioTraining.connect(area,()=>session===account&&wanted(),
-        ()=>refresh('compare'),row=>run('',row));
-      if(get('studioLive'))training.mount(get('studioLive'));
-      refresh('compare');
-    }catch{
-      stopTraining();
-      if(get('studioLive'))get('studioLive').textContent='Training Monitor unavailable. Reload Studio to reconnect.';
-      refresh('compare');
-    }
   }
   function switchProject(id){
     if(!visible())return;
@@ -72,7 +46,6 @@ window.Studio=(()=>{
   }
   function desktop(){
     if(!visible())return;
-    stopTraining();
     if(project&&!viewProject(project))project='';
     content.innerHTML=`<div class="lab">
     <div class="labTop"><div><strong>ML Studio</strong><select id="labProject" aria-label="Active project" onchange="Studio.switchProject(this.value)"><option value="">Personal lab</option>${state.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===project?'selected':''}>${esc(p.name)}</option>`).join('')}</select><button title="New project" aria-label="New project" onclick="Studio.newProject()">＋</button></div>
@@ -83,7 +56,6 @@ window.Studio=(()=>{
     if(!Object.keys(positions).length)positions.runs={};
     for(const k of Object.keys(positions))mount(k);
     tile(false);
-    syncTraining();
   }
   function newProject(){
     form('New ML project',field('Project name','labName','','text','required maxlength="120"')+field('Objective','labPurpose','','text','maxlength="350"'),'Create project',()=>{
@@ -115,7 +87,6 @@ window.Studio=(()=>{
     if(!win){positions[k]={};mount(k);size(k,Math.min(685,get('labArea').clientWidth*.84),get('labArea').clientHeight*.91,(top*25)%115,(top*12)%50)}
     if(k==='monitor')get('lab-monitor').classList.add('full');
     focus(k);
-    syncTraining();
   }
   function hide(k,close){
     const win=get('lab-'+k);
@@ -124,7 +95,6 @@ window.Studio=(()=>{
     if(close){win.remove();delete positions[k]}
     const next=[...get('labArea').querySelectorAll('.labWin:not([hidden])')].sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];
     if(next)focus(next.dataset.app);
-    syncTraining();
   }
   function max(k){get('lab-'+k).classList.toggle('full');focus(k)}
   function size(k,w,h,x,y){
@@ -144,7 +114,6 @@ window.Studio=(()=>{
       size(k,primary?(i===0?w*.61:w*.39-12):width,height,primary?(i===0?0:w*.61+12):i%cols*(width+12),Math.floor(i/cols)%rows*(height+12));focus(k);
     });
     if(keys.length)focus(keys[0]);
-    if(all)syncTraining();
   }
   function drag(ev,k,resize){
     const el=get('lab-'+k);
@@ -184,14 +153,12 @@ window.Studio=(()=>{
   const empty=(title,detail)=>`<div class="labEmpty"><strong>${title}</strong><p>${detail}</p></div>`;
   function runs(el){
     const list=items('mlRuns');
-    el.innerHTML=`<section id="studioLive" aria-label="Private training results"></section>
-    <div class="labRow"><small>PROJECT RUNS　/　${list.length}</small>${cta('＋ Log run','run()')}</div>
+    el.innerHTML=`<div class="labRow"><small>EXPERIMENTS　/　${list.length}</small>${cta('＋ Log run','run()')}</div>
     <div class="labRow"><label class="importBtn">Import evaluation JSON<input type="file" accept=".json,application/json" id="labReport"></label><button onclick="Studio.open('compare')">Compare ⇄</button></div>
     <div id="labImport" role="status"></div>
     ${list.map(r=>`<button class="runItem" onclick="Studio.run('${r.id}')"><span><strong>${esc(r.name)}</strong><small>${esc(r.status)} · ${r.epoch==null?'No epoch':'Epoch '+esc(r.epoch)} · ${esc(date(r))}</small></span>
-    <span><small>Loss</small>${fmt(r.loss)}</span><span><small>Top-1</small>${r.accuracy==null?'—':fmt(r.accuracy,2)+'%'}</span><span><small>PPL</small>${fmt(r.perplexity,2)}</span></button>`).join('')||empty('No saved project runs','Save an evaluation from Training Monitor, log a run or import a JSON report.')}`;
+    <span><small>Loss</small>${fmt(r.loss)}</span><span><small>Top-1</small>${r.accuracy==null?'—':fmt(r.accuracy,2)+'%'}</span><span><small>PPL</small>${fmt(r.perplexity,2)}</span></button>`).join('')||empty('Log your first experiment','Record a checkpoint or import an evaluation. Choose one epoch to review before saving it.')}`;
     get('labReport').onchange=e=>importReport(e.target.files[0]);
-    training?.mount(get('studioLive'));
   }
   async function importReport(file){
     if(!file)return;
@@ -227,15 +194,12 @@ window.Studio=(()=>{
       });
   }
   function comparison(el){
-    const local=items('mlRuns'),list=[...local,...(training?.results()||[])];
-    if(list.length<2){el.innerHTML=empty('Compare two runs','Choose two project runs or saved monitor evaluations. Use the same evaluation set and tokenizer.')+cta('Open runs',"open('runs')");return}
-    const picker=(label,id,ix)=>{
-      const selected=list.findIndex(r=>r.id===get(id)?.value);
-      return `<label>${label}<select id="${id}">${list.map((r,i)=>`<option ${(selected<0?ix:selected)===i?'selected':''} value="${esc(r.id)}">${i>=local.length?'Monitor · ':''}${esc(r.name)}</option>`).join('')}</select></label>`;
-    };
+    const list=items('mlRuns');
+    if(list.length<2){el.innerHTML=empty('Compare two runs','Log at least two runs in the same project. Use the same evaluation set and tokenizer.')+cta('Open runs',"open('runs')");return}
+    const picker=(label,id,ix)=>`<label>${label}<select id="${id}">${list.map((r,i)=>`<option ${ix===i?'selected':''} value="${i}">${esc(r.name)}</option>`).join('')}</select></label>`;
     el.innerHTML=`<div class="labGrid">${picker('Baseline','baseRun',1)}${picker('Candidate','testRun',0)}</div><div id="diff"></div>`;
     function draw(){
-      const a=list.find(r=>r.id===value('baseRun')),b=list.find(r=>r.id===value('testRun')),ok=compatible(a,b);
+      const a=list[value('baseRun')],b=list[value('testRun')],ok=compatible(a,b);
       get('diff').innerHTML=(ok?`<p>Matched identifiers · ${esc(a.benchmark)} / ${esc(a.tokenizer)}</p>`:
         '<p class="caution">Deltas hidden. Choose different runs with identical nonempty evaluation set and tokenizer IDs. Check the test examples and scoring protocol before drawing conclusions.</p>')+
         '<div class="diffLine"><b>Metric</b><b>Base</b><b>New</b><b>Change</b></div>'+
@@ -321,5 +285,5 @@ window.Studio=(()=>{
       else launch('https://www.google.com/search?q='+encodeURIComponent(q));
     };
   }
-  return {desktop,reset,syncTraining,stopTraining,switchProject,newProject,open,hide,max,tile,run,record,compatible,parse};
+  return {desktop,reset,switchProject,newProject,open,hide,max,tile,run,record,compatible,parse};
 })();
