@@ -25,6 +25,7 @@ int main(void){
     @autoreleasepool {
         NSApplication *app=[NSApplication sharedApplication];
         Browser *b=[Browser new];
+        [[NSUserDefaults standardUserDefaults] setObject:@[@"https://example.com"] forKey:@"AllowedSites"];
         app.delegate=b;
         [app setActivationPolicy:NSApplicationActivationPolicyRegular];
         [app finishLaunching];
@@ -38,7 +39,7 @@ int main(void){
         js(b.panel,@"document.getElementById('star').click();document.getElementById('save').click()");
         waitFor(^BOOL{return [[[NSUserDefaults standardUserDefaults] stringForKey:Saved] containsString:@"example.com"];},@"Bookmark saved");
         js(b.panel,@"document.querySelector('.chosen .close').click()");
-        waitFor(^BOOL{return b.pages.count==0;},@"Tab closed");
+        waitFor(^BOOL{return b.pages.count==1;},@"Tab closed");
         NSLog(@"NATIVE TEST PASSED");
     }
     return 0;

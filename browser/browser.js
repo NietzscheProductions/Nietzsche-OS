@@ -25,7 +25,8 @@
   const node=(tag,txt,cls)=>{const el=document.createElement(tag);el.textContent=txt||'';if(cls)el.className=cls;return el};
   const storage='nietzsche.browser.start.v1';
   let books=[],editing=-1,serial=0,current,tabs=[],closed=[],timer,editingAddress=false;
-  const defaults=[{name:'Nietzsche OS',url:$('workspace').href},{name:'GitHub',url:'https://github.com/'},{name:'Wikipedia',url:'https://www.wikipedia.org/'}];
+  const defaults=[{name:'Colab',url:'https://colab.research.google.com/'},{name:'GitHub',url:'https://github.com/'},{name:'Hugging Face',url:'https://huggingface.co/'},{name:'Kaggle',url:'https://www.kaggle.com/'}];
+  $('sites').onclick=()=>host?send('sites'):Sites.settings();
   const warn=msg=>{clearTimeout(timer);$('toast').textContent=msg;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,4200)};
   const readyUrl=raw=>{
     if(typeof raw!=='string'||raw.length>8192||/[\u0000-\u001f\u007f\\]/.test(raw)||!/^https?:\/\//i.test(raw))return '';
@@ -62,16 +63,19 @@
   function navigate(raw,asNew=false){
     const url=resolve(raw,true);
     if(!url){if(host&&current?.url)send('notice',0,'Use a valid web address without a username or password.');else warn('Enter a search or an HTTP or HTTPS web address.');return}
-    if(!host){window.open(url,'_blank','noopener,noreferrer');return}
+    if(!host){Sites.go(url);return}
     if(asNew||current.kind==='books')return newTab(url);
     current.url=url;current.title='';current.error='';current.loading=true;
     editingAddress=false;$('address').blur();render();send('open',current.id,url);
   }
   function anchor(el,url){
     el.href=url;el.target='_blank';el.rel='noopener noreferrer';
-    if(host)el.onclick=e=>{e.preventDefault();navigate(url,e.metaKey||e.ctrlKey||e.shiftKey)};
+    el.onclick=e=>{e.preventDefault();navigate(url,e.metaKey||e.ctrlKey||e.shiftKey)};
+    el.onauxclick=e=>{if(e.button===1){e.preventDefault();navigate(url,true)}};
+    if(!host)el.removeAttribute('href');
+    el.tabIndex=0;el.setAttribute('role','link');el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.click()}};
   }
-  anchor($('workspace'),$('workspace').href);
+  const studioURL=$('workspace').href;anchor($('workspace'),studioURL);
   $('search').onsubmit=e=>{e.preventDefault();navigate($('query').value)};
   function drawBooks(){
     $('favorites').replaceChildren();$('list').replaceChildren();
@@ -206,7 +210,13 @@
   $('retry').onclick=()=>navigate(current.url);
   window.nativeEvent=(event)=>{
     const {op,id,value}=event;
-    if(op==='init'){read(value||'{}');newTab();return}
+    if(op==='init'){read(value||'{}');newTab(studioURL);return}
+    if(op==='denied'){
+      const t=tabs.find(t=>t.id===id);if(!t)return;
+      t.url=readyUrl(value);t.error='';t.loading=false;t.title='';
+      if(t===current){editingAddress=false;render()}else drawTabs();
+      return;
+    }
     if(op==='failedSave'){warn('Bookmarks could not be saved.');return}
     if(!current)return;
     if(op==='state'){

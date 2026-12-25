@@ -6,9 +6,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0b1524">
 <meta name="referrer" content="no-referrer">
-<title>Nietzsche Start</title>
+<title>Nietzsche Studio</title>
 <link rel="icon" href="compass.svg">
 <link rel="stylesheet" href="browser.css">
+<link rel="stylesheet" href="policy.css">
+<script defer src="policy.js"></script>
 <script defer src="browser.js"></script>
 </head>
 <body>
@@ -27,11 +29,11 @@
   </div>
 </header>
 <main id="page">
-  <nav><a id="workspace" href="https://nietzscheproductions.github.io/Nietzsche-OS/" target="_blank" rel="noopener noreferrer"><span class="n">N</span> Nietzsche OS</a>
-  <button id="bookmarks" data-icon="book">Bookmarks</button></nav>
+  <nav><a id="workspace" href="https://nietzscheproductions.github.io/Nietzsche-OS/#studio" target="_blank" rel="noopener noreferrer"><span class="n">N</span> Open desktop</a>
+  <div class="row"><button id="sites" aria-label="Allowed sites" title="Allowed sites" data-icon="lock"></button><button id="bookmarks" data-icon="book">Bookmarks</button></div></nav>
   <section id="start">
     <h1><img src="compass.svg" alt="">Nietzsche</h1>
-    <form id="search"><span data-icon="search"></span><input type="text" id="query" placeholder="Search the web or enter a URL" aria-label="Search the web or enter a URL" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"><button type="submit" data-icon="forward" aria-label="Go" title="Go"></button></form>
+    <form id="search"><span data-icon="search"></span><input type="text" id="query" placeholder="Search or enter a URL" aria-label="Search or enter a URL" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"><button type="submit" data-icon="forward" aria-label="Go" title="Go"></button></form>
     <div class="prefs"><label for="engine">Search with</label><select id="engine" aria-label="Search engine"><option value="google">Google</option><option value="duck">DuckDuckGo</option><option value="bing">Bing</option></select></div>
     <div id="favorites" aria-label="Favorites"></div>
   </section>
@@ -41,7 +43,7 @@
     <div id="list"></div>
   </section>
   <section id="errorPage" hidden><h2>This page couldn’t load</h2><p id="why"></p><button id="retry" class="pill">Try again</button></section>
-  <footer id="note">Links open in your browser’s tabs. Bookmarks stay in this browser.</footer>
+  <footer id="note">Links open in your browser’s tabs. Nietzsche checks the first site you open.</footer>
 </main>
 <dialog id="editor" aria-labelledby="edTitle"><form id="edit">
   <h2 id="edTitle">Add bookmark</h2>
