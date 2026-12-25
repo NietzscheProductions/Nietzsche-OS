@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#050c18"/><stop offset=".4" stop-color="#101e32"/><stop offset=".75" stop-color="#274565"/><stop offset="1" stop-color="#101624"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ffcd83" stop-opacity=".59"/><stop offset=".45" stop-color="#e5904e" stop-opacity=".22"/><stop offset="1" stop-color="#d07750" stop-opacity="0"/></radialGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffdf96"/><stop offset="1" stop-color="#e49049"/></linearGradient>
+ <pattern id="stars" width="434" height="207" patternUnits="userSpaceOnUse" fill="#f8eed5">
+ <circle cx="37" cy="68" r="1.1"/><circle cx="284" cy="27" r=".85"/><circle cx="333" cy="141" r="1.25"/><circle cx="141" cy="189" r=".55"/><circle cx="107" cy="18" r=".8"/><circle cx="389" cy="144" r=".65"/><circle cx="10" cy="197" r=".95"/><circle cx="198" cy="84" r=".85"/><circle cx="230" cy="161" r=".6"/><circle cx="123" cy="102" r=".9"/><circle cx="353" cy="66" r=".8"/></pattern>
+ <linearGradient id="hill" x2=".1" y2="1"><stop stop-color="#16293c"/><stop offset="1" stop-color="#080f1d"/></linearGradient>
+ <linearGradient id="wire"><stop stop-color="#5781a8"/><stop offset=".55" stop-color="#5781a8"/><stop offset=".84" stop-color="#efb66e"/><stop offset="1" stop-color="#ac8b68"/></linearGradient>
+ <path id="ridge" d="M-20 636C250 607 420 876 729 857S1164 662 1380 682Q1520 688 1620 725"/>
+ <g id="lines"><use xlink:href="#ridge"/><use xlink:href="#ridge" y="10"/><use xlink:href="#ridge" y="20"/><use xlink:href="#ridge" y="30"/><use xlink:href="#ridge" y="40"/><use xlink:href="#ridge" y="50"/><use xlink:href="#ridge" y="60"/><use xlink:href="#ridge" y="70"/><use xlink:href="#ridge" y="80"/><use xlink:href="#ridge" y="90"/><use xlink:href="#ridge" y="100"/></g>
+</defs>
+<rect width="1600" height="1000" fill="url(#sky)"/>
+<rect width="1600" height="730" fill="url(#stars)" opacity=".47"/>
+<circle cx="1325" cy="676" r="465" fill="url(#glow)"/><circle cx="1325" cy="676" r="82" fill="url(#sun)"/>
+<g stroke="#f7ca87" stroke-opacity=".24" fill="none"><circle cx="1325" cy="676" r="96"/><circle cx="1325" cy="676" r="117" opacity=".55"/></g>
+<path d="M0 599 112 665 196 671 263 708 407 760 586 754 769 808 1027 732 1106 740 1208 716 1436 656 1600 619V1000H0Z" fill="#253549"/>
+<path d="M0 638C250 607 420 876 729 857S1164 662 1380 682Q1520 688 1620 725V1010H0Z" fill="url(#hill)"/>
+<use xlink:href="#lines" stroke="url(#wire)" opacity=".5" fill="none"/>
+<path d="M0 806Q236 691 552 816T1074 849 1600 725V1000H0Z" fill="#0e1b2b"/>
+<use xlink:href="#lines" transform="translate(1640 53) scale(-1.05 1.07)" stroke="#567999" opacity=".45" fill="none"/>
+<path d="M0 801C330 742 527 965 852 934S1412 751 1600 770V1000H0Z" fill="#070f1c" fill-opacity=".85"/>
+</svg>
