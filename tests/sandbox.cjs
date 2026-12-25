@@ -19,7 +19,7 @@ function launch(path, localStorage = new Store(), extra = {}){
     getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)},
     addEventListener(k,f){(handlers[k]??=[]).push(f)}};
   let seq = 0;
-  const ctx={document,localStorage,sessionStorage:new Store(),console,URL,Blob,TextEncoder,Intl,crypto:require("node:crypto").webcrypto,location:{protocol:'https:'},
+  const ctx={document,localStorage,sessionStorage:new Store(),console,URL,Blob,TextEncoder,TextDecoder,btoa,atob,Intl,crypto:require("node:crypto").webcrypto,location:{protocol:'https:'},
     addEventListener:document.addEventListener,handlers,navigator:{onLine:true},
     confirm:()=>true,alert:msg=>{throw Error(msg)},setTimeout(f,t){timers.set(++seq,{f,t});return seq},
     clearTimeout(k){timers.delete(k)},timers,...extra};

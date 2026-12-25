@@ -171,9 +171,71 @@ button.metric{color:inherit;text-align:left}
 }
 .brand:after{content:"V2.2.0";color:#92a1b4}
 </style>
+<style>
+#gate{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding:26px 32px;background:radial-gradient(ellipse at 50% 15%,#27231b50,transparent 55%),#080c12}
+.auth-brand{display:flex;align-items:center;gap:12px;font-weight:650;letter-spacing:-.02em}
+.auth-wrap{flex:1;display:grid;place-items:center;padding:34px 0 70px}
+.auth-card{width:min(430px,100%);background:#101720;border:1px solid #2b3441;border-radius:22px;box-shadow:0 22px 80px #0006;overflow:hidden}
+.night{display:block;width:100%;background:radial-gradient(ellipse at 50% 72%,#36291c,transparent 60%),#0b111a}
+.auth-pad{padding:23px 36px 32px}
+#gateTitle{letter-spacing:-.04em;font-size:28px;line-height:1.2;margin:0 0 12px}
+#gate p{color:#aeb9c8;line-height:1.55;font-size:14px;margin:0 0 24px;overflow-wrap:anywhere}
+#gate .field{gap:8px}
+#gate label{font-size:13px;color:#dde3ec}
+#gate input{height:48px;font-size:16px}
+#gate button{width:100%;min-height:44px;font-size:14px;font-weight:600}
+#gate .primary{margin-top:18px;background:linear-gradient(#f5d594,#dfb163);color:#191508;border:1px solid #facf7e}
+#gate .primary:hover{filter:brightness(1.07)}
+#gate button:disabled{opacity:.6;cursor:wait}
+#gate #gateHint{font-size:12px;margin:20px 0 0;text-align:center;color:#a6b3c6}
+#gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
+#loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
+.textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
+.brand:after{content:'V2.3.0'}
+@media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body>
-<div class="shell" id="shell"><aside class="sidebar" id="sidebar"><div class="brand"><div class="mark">N</div><div><h1>Nietzsche OS</h1><p>Operating system for work</p></div></div><div class="section">WORKSPACE</div><div class="nav" id="nav"></div><div class="section">SYSTEM</div><div class="nav"><button data-page="Settings">⚙ Settings</button><button data-page="Admin">▣ Admin</button></div><div class="status"><span id="systemStatus">Local mode · systems ready</span></div></aside><main class="main"><header class="topbar"><div><button class="iconbtn mobile" id="menu" aria-label="Menu">☰</button> <span class="crumb">Nietzsche OS / <b id="crumb">Dashboard</b></span></div><div class="top-actions"><button class="chip" id="modeChip" title="Save status and backups" aria-live="polite">Local workspace</button><button class="iconbtn" id="notify" aria-label="Notifications">◌</button><button class="iconbtn" id="profile"><span id="profileLabel">James</span> ▾</button></div></header>
+<section id="gate" aria-labelledby="gateTitle">
+  <div class="auth-brand"><span class="mark">N</span> Nietzsche OS</div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <svg viewBox="0 0 450 115" aria-hidden="true" class="night">
+        <defs>
+          <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffdfa0"/><stop offset="1" stop-color="#cc8c35"/></linearGradient>
+          <path id="ridge" d="M-10 35 Q40 28 118 67 T265 64 Q380 0 465 41" fill="none"/>
+          <g id="hills"><use href="#ridge"/><use href="#ridge" y="5"/><use href="#ridge" y="10"/><use href="#ridge" y="15"/><use href="#ridge" y="20"/><use href="#ridge" y="25"/><use href="#ridge" y="30"/><use href="#ridge" y="35"/></g>
+        </defs>
+        <circle cx="225" cy="74" r="42" stroke="#c49953" stroke-opacity=".18" fill="none"/>
+        <circle cx="225" cy="74" r="32" fill="url(#sun)"/>
+        <path d="M-10 35 Q40 28 118 67 T265 64 Q380 0 465 41 V130 H0Z" fill="#101720"/>
+        <use href="#hills" stroke="#ae854b" stroke-opacity=".42"/><use href="#hills" transform="translate(450,22) scale(-1,1)" stroke="#7694b6" stroke-opacity=".42"/>
+      </svg>
+      <div class="auth-pad">
+        <h1 id="gateTitle">Opening Nietzsche OS</h1>
+        <p id="gateCopy">Checking your session…</p>
+        <form id="accessForm" hidden>
+          <div id="mailStep" class="field">
+            <label for="loginEmail">Email address</label>
+            <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email" autocapitalize="none" required maxlength="254">
+          </div>
+          <div id="codeStep" class="field" hidden>
+            <label for="loginCode">6-digit code</label>
+            <input id="loginCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required disabled>
+          </div>
+          <button class="primary" id="goButton" type="submit">Send sign-in code</button>
+          <button type="button" class="textlink" id="changeEmail" hidden>Change email or send a new code</button>
+        </form>
+        <p id="gateError" role="alert" hidden></p>
+        <button class="secondary" id="checkAgain" hidden>Try again</button>
+        <button class="textlink" id="endSession" hidden>Sign out</button>
+        <p id="gateHint" hidden>New here? Your first code creates your account.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="shell" id="shell" hidden inert><aside class="sidebar" id="sidebar"><div class="brand"><div class="mark">N</div><div><h1>Nietzsche OS</h1><p>Operating system for work</p></div></div><div class="section">WORKSPACE</div><div class="nav" id="nav"></div><div class="section">SYSTEM</div><div class="nav"><button data-page="Settings">⚙ Settings</button><button data-page="Admin">▣ Admin</button></div><div class="status"><span id="systemStatus">Signed out</span></div></aside><main class="main"><header class="topbar"><div><button class="iconbtn mobile" id="menu" aria-label="Menu">☰</button> <span class="crumb">Nietzsche OS / <b id="crumb">Dashboard</b></span></div><div class="top-actions"><button class="chip" id="modeChip" title="Save status and backups" aria-live="polite">Signed out</button><button class="iconbtn" id="notify" aria-label="Notifications">◌</button><button class="iconbtn" id="profile"><span id="profileLabel">Account</span> ▾</button></div></header>
 <div id="notice" role="alert" hidden><span id="noticeText"></span>
 <button class="secondary" onclick="exportWorkspace()">Export JSON</button><button class="secondary" onclick="show('Settings')">Settings</button></div><section class="content" id="content"></section></main></div>
 <div id="busy" hidden role="status">Opening workspace…</div>
@@ -182,11 +244,10 @@ button.metric{color:inherit;text-align:left}
 <script>
 const nav=[['Dashboard','⌂'],['Projects','▦'],['Tasks','✓'],['Calendar','◷'],['Files','□'],['Notes','✎'],['CRM','♢'],['Finance','$'],['Analytics','⌁'],['AI','✦'],['Automations','⚡']];
 const navEl=document.getElementById('nav'),content=document.getElementById('content'),crumb=document.getElementById('crumb');navEl.innerHTML=nav.map(([n,i])=>`<button data-page="${n}">${i} ${n}</button>`).join('');
-const defaultState={projects:[{id:'p1',name:'American Classics',description:'Classic American car catalog and garage application.',progress:82,status:'Active',updated:'2 min ago'},{id:'p2',name:'Ocean Shine Website',description:'Boat cleaning service website.',progress:64,status:'Active',updated:'1 hr ago'},{id:'p3',name:'Nietzsche OS',description:'Browser-based operating system for work.',progress:41,status:'Active',updated:'Today'},{id:'p4',name:'Client Portal',description:'Client workspace and project portal.',progress:19,status:'Planning',updated:'Yesterday'}],tasks:[{id:'t1',title:'Finish backend architecture',priority:'High',project:'Nietzsche OS',done:false,status:'In Progress',due:'Today'},{id:'t2',title:'Build Projects module',priority:'High',project:'Nietzsche OS',done:false,status:'Todo',due:'Tomorrow'},{id:'t3',title:'Create CRM data model',priority:'Medium',project:'Client Portal',done:false,status:'Todo',due:'Sep 3'},{id:'t4',title:'Design analytics page',priority:'Low',project:'Nietzsche OS',done:true,status:'Done',due:'Aug 30'}],notes:[{id:'n1',title:'Nietzsche OS vision',body:'Browser-based operating system for projects, work, files, people and automation.',updated:'Today',project:'Nietzsche OS'},{id:'n2',title:'Launch checklist',body:'Polish dashboard, finish task workflows, then connect an online backend.',updated:'Yesterday',project:'Nietzsche OS'}],events:[{id:'e1',title:'Nietzsche OS build session',date:'2026-08-31',time:'16:00',project:'Nietzsche OS'},{id:'e2',title:'American Classics review',date:'2026-09-02',time:'14:00',project:'American Classics'},{id:'e3',title:'Client portal planning',date:'2026-09-04',time:'11:00',project:'Client Portal'}],files:[{id:'f1',name:'project-roadmap.md',type:'Markdown',size:'4 KB',updated:'Today',project:'Nietzsche OS',folder:'Nietzsche OS'},{id:'f2',name:'brand-assets.zip',type:'Archive',size:'18 MB',updated:'Yesterday',project:'American Classics',folder:'American Classics'},{id:'f3',name:'database-schema.sql',type:'SQL',size:'12 KB',updated:'Aug 29',project:'Nietzsche OS',folder:'Nietzsche OS'}],folders:[{id:'fo1',name:'Nietzsche OS',parent:''},{id:'fo2',name:'American Classics',parent:''},{id:'fo3',name:'Documents',parent:''},{id:'fo4',name:'Assets',parent:''}],contacts:[{id:'c1',name:'Alex Morgan',company:'Northstar Labs',email:'alex@example.com',status:'Lead'},{id:'c2',name:'Jordan Lee',company:'Harbor Works',email:'jordan@example.com',status:'Client'},{id:'c3',name:'Taylor Brooks',company:'Atlas Studio',email:'taylor@example.com',status:'Prospect'}],activity:[['Nietzsche OS dashboard updated','just now'],['Project system ready','2 min ago'],['American Classics reviewed','1 hr ago'],['Ocean Shine task completed','3 hrs ago']]};
+
 // Single owner for local state and the cloud write queue. One envelope per account.
 const $ = id => document.getElementById(id);
-const LOCAL_KEY = 'nietzscheOS.v22.local';
-const CONFIG_KEY = 'nietzscheFirebaseConfig'; // v2.1 browser setting
+
 const groups = ['projects','tasks','notes','events','files','folders','contacts','activity','transactions','rules'];
 const clone = data => JSON.parse(JSON.stringify(data));
 const uid = prefix => prefix + (globalThis.crypto?.randomUUID?.() || Date.now()+'-'+Math.random().toString(36).slice(2));
@@ -227,15 +288,10 @@ function normalize(value) {
   return next;
 }
 function blank(){return Object.fromEntries(groups.map(key=>[key,[]]))}
-function sample(){
-  const s=normalize(defaultState);
-  s.events.forEach((event,i)=>event.date=dateOffset(i*2));
-  s.tasks[2].due=dateOffset(3);s.tasks[3].due=dateOffset(-1);
-  return s;
-}
+
 function esc(x){return String(x??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
 let currentPage='Dashboard',searchOpen=false,activeProject='',state=blank(),session;
-let busy=false,connectionIssue='',savedConfig=null;
+let busy=false,connectionIssue='';
 function notify(title,message=''){
   const el=document.createElement('div');
   el.className='toast';el.innerHTML=`<div><b>${esc(title)}</b><span>${esc(message)}</span></div>`;
@@ -248,91 +304,108 @@ function resetView(){
   if($('editDialog')?.open)$('editDialog').close();
   $('editDialog').innerHTML='';
 }
-function accountKey(config, user){
-  return 'nietzscheOS.v22.user.'+JSON.stringify([config.endpoint,config.projectId,config.databaseId,config.tableId,user.$id]);
+// New drafts are encrypted before they leave memory. Only the authenticated
+// account can fetch the browser draft key from its private preferences.
+const PREF='nietzscheDraftKeyV1';
+function encode64(bytes){
+  let out='';
+  for(let n=0;n<bytes.length;n+=16384)out+=String.fromCharCode(...bytes.subarray(n,n+16384));
+  return btoa(out);
 }
-function readSession(key, remote=null){
-  const s={key,remote,raw:null,base:null,attempt:null,dirty:false,unsaved:false,changedAt:null,
-    problem:'',block:'',timer:0,running:null,conflict:null,failures:0,changed:0};
-  try{
-    s.raw=localStorage.getItem(key);
-    if(s.raw!==null){
-      const envelope=JSON.parse(s.raw);
-      if(envelope.schema!==1 || typeof envelope.pending!=='boolean' || envelope.key!==key)
-        throw Error('Unrecognized browser snapshot.');
-      s.value=normalize(envelope.state);s.base=envelope.base;s.attempt=envelope.attempt;
-      s.dirty=!!remote && envelope.pending;s.changedAt=envelope.changedAt;
-    }else if(!remote){
-      const old=localStorage.getItem('nietzscheOS');
-      if(old!==null){
-        // v2.1 used one key for all accounts. Never upload this copy on sign-in.
-        if(localStorage.getItem(CONFIG_KEY) || localStorage.getItem('nietzscheOS.v22.hadCloud'))s.legacy=true;
-        else {s.value=normalize(JSON.parse(old));s.migrating=true}
-      }
-    }
-    if(!remote && localStorage.getItem('nietzscheOS')!==null)s.legacy=true;
-  }catch(err){
-    s.block='Browser data could not be read. Export the stored data in Settings before restoring. '+err.message;
-    s.unreadable=true;
-    s.unsaved=true;
+const decode64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function accountKey(config,user){
+  return 'nietzscheOS.v23.'+[config.projectId,config.databaseId,config.tableId,user.$id].join('/');
+}
+async function draftKey(remote,key){
+  if(!crypto?.subtle)throw Error('Use a secure HTTPS connection to open your workspace.');
+  let prefs=remote.user.prefs||{};
+  if(!prefs[PREF]){
+    if(localStorage.getItem(key)!==null||localStorage.getItem(key+'.previous')!==null)
+      throw Error('The key for the existing browser draft is missing. The draft has been preserved.');
+    const candidate=encode64(crypto.getRandomValues(new Uint8Array(32)));
+    await timed(remote.account.updatePrefs({prefs:{...prefs,[PREF]:candidate}}));
+    const current=await timed(remote.account.get());
+    if(current.$id!==remote.user.$id||!current.prefs?.[PREF])throw Error('Account changed. Sign in again.');
+    prefs=current.prefs;
+  }
+  return crypto.subtle.importKey('raw',decode64(prefs[PREF]),'AES-GCM',false,['encrypt','decrypt']);
+}
+async function seal(s,key,data){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const body=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(key)},s.cipher,new TextEncoder().encode(data));
+  return JSON.stringify({format:1,iv:encode64(iv),body:encode64(new Uint8Array(body))});
+}
+async function unseal(s,key,raw){
+  const record=JSON.parse(raw);
+  if(record.format!==1)throw Error('Unknown draft version.');
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode64(record.iv),additionalData:new TextEncoder().encode(key)},s.cipher,decode64(record.body));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function readSession(remote){
+  const key=accountKey(remote.config,remote.user);
+  const cipher=await draftKey(remote,key);
+  const s={key,cipher,remote,raw:localStorage.getItem(key),base:null,attempt:null,dirty:false,
+    unsaved:false,changedAt:null,problem:'',block:'',timer:0,running:null,conflict:null,failures:0,changed:0,
+    writing:0,chain:Promise.resolve(true)};
+  if(s.raw!==null){
+    try{
+      const saved=await unseal(s,key,s.raw);
+      s.value=normalize(saved.state);s.base=saved.base;s.attempt=saved.attempt;
+      s.dirty=saved.pending===true;s.changedAt=saved.changedAt;
+    }catch{throw Error('Could not unlock the account draft in this browser. The stored copy is unchanged.')}
   }
   return s;
 }
-function activate(s){
-  if(session)clearTimeout(session.timer);
-  session=s;state=s.value || (s.remote||s.block?blank():sample());
-  resetView();
-  if(s.migrating || s.needsCache){s.changedAt??=new Date().toISOString();persist(s)}
-  show(currentPage==='Settings'?'Settings':'Dashboard');
-  if(s.remote && s.dirty && !s.conflict && !s.problem)queueSave(s);
-}
 function persist(s){
-  if(s!==session || s.block)return false;
-  try{
-    if(localStorage.getItem(s.key)!==s.raw){
-      s.block='A different tab saved this workspace. Export your edits and reload to compare.';
-      s.unsaved=true;return false;
-    }
-    const raw=JSON.stringify({schema:1,key:s.key,changedAt:s.changedAt,base:s.base,attempt:s.attempt,pending:s.dirty,state});
-    localStorage.setItem(s.key,raw);s.raw=raw;s.unsaved=false;
-    return true;
-  }catch{
-    s.unsaved=true;
-    return false;
-  }finally{renderStatus()}
+  if(s!==session || s.block)return Promise.resolve(false);
+  const data=JSON.stringify({changedAt:s.changedAt,base:s.base,attempt:s.attempt,pending:s.dirty,state});
+  s.writing++;
+  s.chain=s.chain.then(async()=>{
+    if(s.block)return false;
+    try{
+      const encrypted=await seal(s,s.key,data);
+      if(localStorage.getItem(s.key)!==s.raw){
+        s.block='This workspace changed in another tab. Export any edits here and reload.';
+        s.unsaved=true;return false;
+      }
+      localStorage.setItem(s.key,encrypted);
+      s.raw=encrypted;s.unsaved=false;return true;
+    }catch{s.unsaved=true;return false}
+  }).finally(()=>{s.writing--;if(s===session)renderStatus()});
+  return s.chain;
 }
 function save(){
   const s=session;
-  s.changed++;s.changedAt=new Date().toISOString();s.value=state;
-  s.dirty=!!s.remote;
-  if(s.block)s.unsaved=true;
-  if(!persist(s)){renderStatus();return false}
-  if(s.dirty && !s.conflict)queueSave(s);
-  return true;
+  if(!s || !cloud?.user)return Promise.resolve(false);
+  s.changed++;s.changedAt=new Date().toISOString();s.value=state;s.dirty=true;
+  if(s.block){s.unsaved=true;renderStatus();return Promise.resolve(false)}
+  const saved=persist(s);renderStatus();
+  if(!s.conflict)queueSave(s);
+  return saved;
 }
 function statusOf(s=session){
-  if(!s)return 'Opening workspace';
+  if(!s)return 'Signed out';
   if(s.block)return s.unsaved?'Not saved':'Reload needed';
   if(s.unsaved)return 'Browser save failed';
   if(s.conflict)return 'Sync conflict';
   if(s.problem)return 'Sync paused';
   if(s.running)return 'Syncing…';
-  if(!s.remote && connectionIssue)return 'Local only';
+  if(s.writing)return 'Saving…';
   if(s.dirty)return 'Saved here · pending';
-  if(!s.remote)return s.raw!==null?'Saved in browser':'Local workspace';
   return s.base?'Cloud synced':'New cloud workspace';
 }
+
 function renderStatus(){
   if(!session)return;
   const s=session,who=s.remote?.user, label=statusOf(s);
   let issue=s.block || (s.unsaved?'Browser storage is unavailable or full. Export your work before closing.':'') ||
     (s.conflict?'Another device changed this workspace. Both copies are available in Settings.':'') ||
     s.problem || connectionIssue;
-  for(const id of ['modeChip','systemStatus','noteSave','saveStatus','firestoreStatus']){
+  for(const id of ['modeChip','systemStatus','noteSave','saveStatus']){
     const el=$(id);if(el)el.textContent=label;
   }
   $('modeChip').dataset.state=issue?'warn':s.dirty?'pending':'ok';
-  $('profileLabel').textContent=who?.name||who?.email?.split('@')[0]||'James';
+  $('profileLabel').textContent=who?.name||who?.email?.split('@')[0]||'Account';
   $('notice').hidden=!issue;
   $('noticeText').textContent=issue;
   if($('lastSaved'))$('lastSaved').textContent=s.changedAt?new Date(s.changedAt).toLocaleString():'No edits yet';
@@ -353,8 +426,12 @@ function rowOptions(r){
 async function readRow(r){
   let row;
   try{row=await timed(r.tables.getRow(rowOptions(r)))}
-  catch(err){if(err.code===404 && err.type==='row_not_found')return null;throw err}
+  catch(err){if(err.code===404 && ['row_not_found','document_not_found'].includes(err.type))return null;throw err}
   if(!row || row.ownerId!==r.user.$id || row.$id!==r.user.$id)throw Error('Unexpected workspace owner.');
+  const own=Appwrite.Role.user(r.user.$id);
+  const grants=['read','update','delete'].map(op=>Appwrite.Permission[op](own));
+  if(!Array.isArray(row.$permissions)||!row.$permissions.includes(grants[0])||
+     row.$permissions.some(grant=>!grants.includes(grant)))throw Error('Check the workspace row permissions in Appwrite.');
   const version=row.$updatedAt || row.updatedAt;
   if(!version || !row.state)throw Error('Incomplete cloud row. Check its owner, state and timestamp.');
   return {version,stamp:row.updatedAt,raw:row.state,value:normalize(JSON.parse(row.state))};
@@ -380,11 +457,12 @@ function queueSave(s,delay=550){
     s.timer=setTimeout(()=>flush(s),delay);
 }
 async function writeOne(s){
+  if(!await s.chain||s!==session)return;
   const r=s.remote;
   const found=await readRow(r);
   if(s!==session || s.block || s.unsaved)return;
   if(hasOurWrite(s,found)){
-    s.base=found.version;s.dirty=false;s.attempt=null;s.problem='';persist(s);return;
+    s.base=found.version;s.dirty=false;s.attempt=null;s.problem='';await persist(s);return;
   }
   // A conflict stops automatic writes, including after a reload or interrupted request.
   if((found?.version??null)!==s.base){s.conflict={row:found};return}
@@ -392,7 +470,7 @@ async function writeOne(s){
   const stamp=new Date().toISOString();
   const data={ownerId:r.user.$id,state:JSON.stringify(state),updatedAt:stamp};
   s.attempt=stamp;
-  if(!persist(s))return;
+  if(!await persist(s)||s!==session)return;
   const args={...rowOptions(r),data};
   let row;
   // A slow write may already be accepted. Keep this write in flight rather
@@ -406,7 +484,7 @@ async function writeOne(s){
     if(found)row=await r.tables.updateRow(args);
     else{
       const owner=Appwrite.Role.user(r.user.$id);
-      const permissions=['read','update','delete'].map(action=>Appwrite.Permission[action](owner));
+      const permissions=['read','update'].map(action=>Appwrite.Permission[action](owner));
       row=await r.tables.createRow({...args,permissions});
     }
   }finally{clearTimeout(slow)}
@@ -415,14 +493,17 @@ async function writeOne(s){
     throw Error('Appwrite did not confirm the saved content.');
   s.base=row.$updatedAt||row.updatedAt;s.attempt=null;s.failures=0;s.problem='';
   s.dirty=revision!==s.changed;
-  persist(s);
+  await persist(s);
 }
 function flush(s=session){
+  if(!s)return Promise.resolve();
   clearTimeout(s.timer);
   if(s.running)return s.running;
   if(s!==session || !s.remote || !s.dirty || s.conflict || s.block || s.unsaved)return Promise.resolve();
   s.problem='';
   s.running=writeOne(s).catch(err=>{
+    if(s!==session)return;
+    if(err.code===401){expire(s);return}
     s.problem='Cloud save failed. The browser copy is pending. '+err.message;
     s.failures++;
     s.retryable=!err.code || err.code>=500 || [408,409,429].includes(err.code);
@@ -437,21 +518,15 @@ function flush(s=session){
   return s.running;
 }
 async function retry(){
-  const s=session;
-  if(s.block)return;
-  if(s.unsaved && !persist(s))return;
-  if(s.remote){
-    s.failures=0;
-    if(s.dirty)await flush(s);
-    else if(s.problem)await exclusive(()=>openAccount(s.remote,s.remote.user));
-  }
-  else if(connectionIssue && savedConfig)await connect(savedConfig);
+  const s=session;if(!s||s.block)return;
+  if(s.unsaved && !await persist(s))return;
+  s.failures=0;await flush(s);
 }
 window.addEventListener('online',()=>{if(session?.dirty)flush()});
 window.addEventListener('beforeunload',e=>{
-  if(session?.unsaved){e.preventDefault();e.returnValue=''}
+  if(session?.unsaved||session?.writing){e.preventDefault();e.returnValue=''}
 });
-window.addEventListener('pagehide',()=>{if(session?.dirty)flush()});
+window.addEventListener('pagehide',()=>{if(session)clearWorkspace()});
 window.addEventListener('storage',e=>{
   if(session && (e.key===session.key || e.key===null) && e.newValue!==session.raw){
     session.block='The browser copy changed in another tab. Export any edits here, then reload.';
@@ -459,31 +534,234 @@ window.addEventListener('storage',e=>{
   }
 });
 
-// Appwrite is optional. A failed SDK download must not prevent local editing.
-let cloud=null;
+// Public project identifiers only. The site never receives an administrator key.
+const config=Object.freeze({
+  endpoint:'https://nyc.cloud.appwrite.io/v1',projectId:'6a9af6ef000dc8826ed3',
+  databaseId:'6a9b127e003933fd43c1',tableId:'workspace',aiFunctionId:''
+});
+let cloud=null,clientServices=null,pendingLogin=null,epoch=0,authBusy=false,watchTimer=0;
+const SIGNED_OUT='nietzscheOS.v23.signedOut';
 async function loadSDK(){
   if(window.Appwrite?.TablesDB)return;
   await new Promise((resolve,reject)=>{
     const tag=document.createElement('script');
-    const failed=()=>reject(Error('Appwrite SDK unavailable. Check the network and retry.'));
-    const timer=setTimeout(failed,12000);
-    tag.src='https://cdn.jsdelivr.net/npm/appwrite@23.0.0';
+    const failed=()=>reject(Error('Could not load Appwrite. Check your connection, then retry.'));
+    const timer=setTimeout(failed,15000);
+    tag.src='https://cdn.jsdelivr.net/npm/appwrite@23.0.0/dist/iife/sdk.js';
+    tag.integrity='sha384-x0LR5pHXKtjwJTLFK5ZJ5dmbcm0tLzj45Qs4DR47J/0a9WnXkSJ5ajCET0kdRqyf';
+    tag.crossOrigin='anonymous';
     tag.onload=()=>{clearTimeout(timer);window.Appwrite?.TablesDB?resolve():failed()};
-    tag.onerror=()=>{clearTimeout(timer);failed()};
-    document.head.appendChild(tag);
+    tag.onerror=()=>{clearTimeout(timer);failed()};document.head.appendChild(tag);
   });
 }
-function validateConfig(input){
-  const config={};
-  for(const field of ['endpoint','projectId','databaseId','tableId','bucketId','aiFunctionId'])
-    config[field]=String(input[field]||'').trim();
-  const url=new URL(config.endpoint||'https://cloud.appwrite.io/v1');
-  if((url.protocol!=='https:' && !(url.protocol==='http:' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname))) || url.username || url.password || url.search || url.hash)
-    throw Error('Use an HTTPS Appwrite endpoint or a local development server.');
-  config.endpoint=url.href.replace(/\/+$/,'');
-  if(!config.projectId || !config.databaseId || !config.tableId)throw Error('Enter the project, database and workspace table IDs.');
-  return config;
+async function services(){
+  if(clientServices)return clientServices;
+  await loadSDK();
+  const client=new Appwrite.Client().setEndpoint(config.endpoint).setProject(config.projectId);
+  clientServices={config,account:new Appwrite.Account(client),tables:new Appwrite.TablesDB(client),
+    functions:new Appwrite.Functions(client)};
+  return clientServices;
 }
+function clearWorkspace(){
+  ++epoch;
+  clearTimeout(watchTimer);
+  if(session)clearTimeout(session.timer);
+  session=null;cloud=null;state=blank();currentPage='Dashboard';
+  pendingLogin=null;authBusy=false;
+  $('shell').hidden=true;$('shell').inert=true;
+  $('gate').hidden=false;$('busy').hidden=true;$('editDialog').hidden=false;
+  resetView();content.innerHTML='';$('toasts').innerHTML='';$('noticeText').textContent='';
+  $('profileLabel').textContent='Account';$('loginCode').value='';$('loginEmail').value='';
+  $('sidebar').classList.remove('open');crumb.textContent='';
+}
+function gate(mode,error=''){
+  const code=mode==='code',input=mode==='email'||code;
+  $('gateTitle').textContent=code?'Check your email':mode==='email'?'Sign in to Nietzsche OS':mode==='loading'?'Opening Nietzsche OS':'Workspace locked';
+  $('gateCopy').textContent=code?'Enter the 6-digit code sent to '+pendingLogin.email+'.':mode==='email'?
+    'We’ll email you a one-time code to open your private workspace.':mode==='loading'?'Checking your account…':'Please reconnect to verify your account.';
+  $('accessForm').hidden=!input;$('mailStep').hidden=code;$('codeStep').hidden=!code;
+  $('loginEmail').disabled=code||!input;$('loginCode').disabled=!code;
+  $('goButton').disabled=false;$('changeEmail').disabled=false;
+  $('goButton').textContent=code?'Verify and sign in':'Send sign-in code';
+  $('changeEmail').hidden=!code;$('gateHint').hidden=mode!=='email';
+  $('gateError').hidden=!error;$('gateError').textContent=error;
+  $('checkAgain').hidden=mode!=='blocked';$('endSession').hidden=mode!=='blocked'||!clientServices;
+  if(input)$(code?'loginCode':'loginEmail').focus();
+}
+function expire(s){
+  if(s!==session)return;
+  clearWorkspace();gate('email','Your session ended. Sign in again to reopen your workspace.');
+}
+function checkUser(user){
+  if(!user?.$id || !user.email || user.status===false || !user.emailVerification)
+    throw Error('Sign out and use a verified email code to access your workspace.');
+}
+async function openAccount(r,user,token=epoch){
+  checkUser(user);
+  const remote={...r,user};
+  const row=await readRow(remote);
+  if(token!==epoch)return;
+  const s=await readSession(remote);
+  if(token!==epoch)return;
+  reconcile(s,row);
+  session=s;cloud=remote;state=s.value||blank();
+  pendingLogin=null;connectionIssue='';
+  $('loginCode').value='';$('loginEmail').value='';$('gateCopy').textContent='';$('gateError').textContent='';
+  $('gate').hidden=true;$('shell').hidden=false;$('shell').inert=false;
+  show('Dashboard');
+  if(s.needsCache)await persist(s);
+  if(s!==session)return;
+  if(s.dirty && !s.conflict)queueSave(s);
+  watch(s);
+}
+function watch(s){
+  clearTimeout(watchTimer);
+  watchTimer=setTimeout(()=>verifySession(s),60000);
+}
+async function verifySession(s){
+  if(!s||s!==session||s.checking)return;
+  s.checking=true;
+  try{
+    const user=await timed(s.remote.account.get());
+    if(user.$id!==s.remote.user.$id || !user.emailVerification || user.status===false)expire(s);
+  }catch(err){
+    if(err.code===401||err.code===403)expire(s);
+    else if(s===session){clearWorkspace();gate('blocked','Your connection was lost. Reconnect to open this workspace.')}
+  }finally{
+    s.checking=false;
+    if(s===session){
+      if(!document.hidden){$('shell').hidden=false;$('shell').inert=busy;$('gate').hidden=true;$('editDialog').hidden=false}
+      watch(s);
+    }
+  }
+}
+async function boot(){
+  clearWorkspace();const token=epoch;gate('loading');
+  try{
+    const r=await services();
+    if(token!==epoch)return;
+    if(localStorage.getItem(SIGNED_OUT)==='pending'){
+      await finishLogout(r);if(token===epoch)gate('email');return;
+    }
+    let user;
+    try{user=await timed(r.account.get())}
+    catch(err){if(err.code===401){if(token===epoch)gate('email');return}throw err}
+    if(token===epoch)await openAccount(r,user,token);
+  }catch(err){
+    if(token===epoch){clearWorkspace();gate('blocked',err.message||'Unable to connect to Appwrite.')}
+  }
+}
+async function submitAccess(event){
+  event?.preventDefault();
+  if(authBusy||session)return;
+  const token=epoch,login=pendingLogin;
+  const email=$('loginEmail').value.trim(),secret=$('loginCode').value.trim();
+  if(login && !/^\d{6}$/.test(secret))return gate('code','Enter the six numbers from your email.');
+  if(!login && !email)return gate('email','Enter your email address.');
+  authBusy=true;$('goButton').disabled=true;$('changeEmail').disabled=true;
+  $('goButton').textContent=login?'Verifying…':'Sending…';$('gateError').hidden=true;
+  let created=false;
+  try{
+    const r=await services();
+    if(!login){
+      const ticket=await timed(r.account.createEmailToken({userId:Appwrite.ID.unique(),email}));
+      if(token!==epoch)return;
+      const id=ticket.userId||ticket.$id;
+      if(!id)throw Error('Appwrite did not provide a sign-in request ID.');
+      pendingLogin={id,email};$('loginCode').value='';gate('code');return;
+    }
+    await timed(r.account.createSession({userId:login.id,secret}));
+    created=true;
+    if(token!==epoch)return;
+    gate('loading');
+    const user=await timed(r.account.get());
+    if(user.email?.toLowerCase()!==login.email.toLowerCase())throw Error('The signed-in account changed. Sign out and retry.');
+    if(token===epoch)await openAccount(r,user,token);
+  }catch(err){
+    if(token!==epoch)return;
+    $('loginCode').value='';
+    if(created||err.type==='user_session_already_exists'){
+      clearWorkspace();gate('blocked',err.message);return;
+    }
+    const message=err.code===429?'Too many requests. Wait a moment before trying again.':
+      login && [400,401,404].includes(err.code)?'The code is invalid or expired. Check it or request another.':err.message;
+    gate(login?'code':'email',message||'Sign-in failed. Please try again.');
+  }finally{if(token===epoch)authBusy=false}
+}
+$('accessForm').onsubmit=submitAccess;
+$('changeEmail').onclick=()=>{if(!authBusy){pendingLogin=null;$('loginCode').value='';gate('email')}};
+$('checkAgain').onclick=()=>boot();
+$('endSession').onclick=()=>signOut();
+async function finishLogout(r){
+  try{await timed(r.account.deleteSession({sessionId:'current'}))}
+  catch(err){if(err.code!==401)throw err}
+  localStorage.setItem(SIGNED_OUT,'done');
+}
+async function signOut(){
+  if(busy||authBusy)return;
+  const s=session;
+  if(s?.unsaved && !confirm('Your latest edits are not saved. Sign out anyway? Cancel to export them first.'))return;
+  if(s?.dirty && !s.unsaved){
+    if(!await s.chain && !confirm('Browser save failed. Sign out without these edits?'))return;
+    $('shell').hidden=true;$('shell').inert=true;authBusy=true;
+    gate('loading');$('gate').hidden=false;
+    try{await timed(flush(s),6000)}catch{/* A pending encrypted draft will be retried on sign-in. */}
+    if(s!==session)return;
+  }
+  if(s!==session)return;
+  clearWorkspace();gate('loading');
+  const token=epoch;
+  try{
+    try{localStorage.setItem(SIGNED_OUT,'pending')}catch{/* End the remote session even when storage is blocked. */}
+    await finishLogout(await services());
+    if(token===epoch)gate('email');
+  }catch{
+    if(token===epoch)gate('blocked','This page is locked. Reconnect and retry to finish signing out of Appwrite.');
+  }
+}
+window.addEventListener('storage',e=>{
+  if(e.key===SIGNED_OUT && e.newValue==='pending'){clearWorkspace();gate('blocked','Signing out in another tab.')}
+  if(e.key===SIGNED_OUT && e.newValue==='done'){clearWorkspace();gate('email')}
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)boot()});
+document.addEventListener('visibilitychange',()=>{
+  if(!session)return;
+  if(document.hidden){
+    $('shell').hidden=true;$('shell').inert=true;resetTransient();
+    if(session.dirty)flush(session);
+  }else{
+    gate('loading');$('gate').hidden=false;verifySession(session);
+  }
+});
+function resetTransient(){
+  closeSearch();$('profileMenu')?.remove();$('toasts').innerHTML='';
+  if($('editDialog')?.open)$('editDialog').hidden=true;
+  closeProjectModal();
+}
+function openAuth(){if(session)show('Settings')}
+function settings(){
+  if(!session)return;
+  content.innerHTML=header('SYSTEM','Settings','Your account, workspace sync and backups.')+`
+    <div class="layout2 settings"><div class="card">
+    <div class="cardhead"><h3>WORKSPACE</h3><span id="saveStatus" class="chip"></span></div>
+    <div class="body">
+    <p>Changes sync to your Appwrite account. Browser drafts and the previous snapshot are encrypted.</p>
+    <p>Last change · <span id="lastSaved"></span></p>
+    <div class="actions"><button class="primary" onclick="exportWorkspace()">Export JSON</button>
+    <button class="secondary" onclick="importWorkspace()">Import JSON</button><button class="secondary" id="retry" onclick="retry()">Retry</button></div>
+    <div id="conflictPanel" class="module spaced" hidden><h3>Choose a workspace</h3>
+    <p>The browser and cloud copies differ. Export both before choosing. A backup will be kept here.</p>
+    <div class="actions"><button class="secondary" onclick="exportRemote()">Export cloud</button>
+    <button class="secondary" onclick="resolveConflict('cloud')">Use cloud</button><button class="secondary" onclick="resolveConflict('mine')">Keep browser copy</button></div></div>
+    <div class="spaced actions"><button class="iconbtn" onclick="restoreBackup()">Restore previous snapshot</button></div>
+    <p>Import and restore replace the open workspace after confirmation. Exports are unencrypted. Keep them private.</p>
+    </div></div>
+    <div class="card"><div class="cardhead"><h3>ACCOUNT</h3><span class="chip">Verified</span></div>
+    <div class="body"><h3>${esc(cloud.user.email)}</h3><p>Use this email to access the same workspace on another device. Sign out before leaving a shared computer.</p>
+    <button class="secondary" onclick="signOut()">Sign out</button></div></div></div>`;
+  renderStatus();
+}
+
 async function exclusive(action){
   if(busy)return;
   busy=true;$('busy').hidden=false;$('shell').inert=true;
@@ -492,117 +770,7 @@ async function exclusive(action){
   finally{busy=false;$('busy').hidden=true;$('shell').inert=false;renderStatus()}
   return true;
 }
-async function openAccount(r,user){
-  const remote={...r,user};
-  const s=readSession(accountKey(r.config,user),remote);
-  if(s.block)throw Error('The saved draft could not be read. The cloud copy was left alone.');
-  try{
-    const row=await readRow(remote);
-    reconcile(s,row);
-  }catch(err){
-    if(!s.value)throw err;
-    s.problem='Using your cached copy. Cloud check failed. '+err.message;
-  }
-  cloud=remote;
-  connectionIssue='';
-  activate(s);
-}
-async function connect(config){
-  if(session.remote || session.unsaved)return notify('Save or export your work before switching accounts.');
-  await exclusive(async()=>{
-    try{
-      config=validateConfig(config);
-      await loadSDK();
-      const client=new Appwrite.Client().setEndpoint(config.endpoint).setProject(config.projectId);
-      const r={config,account:new Appwrite.Account(client),tables:new Appwrite.TablesDB(client),
-        functions:new Appwrite.Functions(client),user:null};
-      let user;
-      try{user=await timed(r.account.get())}catch(err){if(err.code!==401)throw err}
-      localStorage.setItem(CONFIG_KEY,JSON.stringify(config));
-      localStorage.setItem('nietzscheOS.v22.hadCloud','1');
-      savedConfig=config;connectionIssue='';cloud=r;
-      if(user)await openAccount(r,user);
-      else show(currentPage);
-    }catch(err){
-      connectionIssue='Appwrite could not open your workspace. You are in local mode. '+err.message;
-      if(currentPage==='Settings')settings();
-    }
-  });
-}
-function connectAppwrite(){
-  return connect(Object.fromEntries(['endpoint','projectId','databaseId','tableId','bucketId','aiFunctionId'].map(k=>[k,$('aw_'+k).value])));
-}
-async function authFlow(mode,email,password){
-  if(!cloud || session.remote)throw Error('Configure Appwrite and sign out of any other session first.');
-  if(session.unsaved)throw Error('Save your local changes before switching.');
-  const r=cloud;
-  if(mode==='SIGNUP')await timed(r.account.create({userId:Appwrite.ID.unique(),email,password,name:email.split('@')[0]}));
-  await timed(r.account.createEmailPasswordSession({email,password}));
-  try{await openAccount(r,await timed(r.account.get()))}
-  catch(err){connectionIssue='Signed in, but the workspace could not load. Retry in Settings. '+err.message;throw err}
-}
-function openAuth(){
-  if(!cloud || connectionIssue || session.remote){show('Settings');return}
-  form('Appwrite account',`
-    <div class="field"><label for="authMode">Action</label><select id="authMode"><option value="LOGIN">Sign in</option><option value="SIGNUP">Create account</option></select></div>
-    <div class="field"><label for="email">Email</label><input type="email" required autocomplete="username" id="email"></div>
-    <div class="field"><label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"></div>
-    <div class="subtle">Your local workspace stays separate. A new account starts with an empty workspace.</div>`,
-    'Continue',()=>{
-      const args=[$('authMode').value,$('email').value.trim(),$('password').value];
-      exclusive(()=>authFlow(...args));
-    });
-}
-async function signOut(disconnect=false){
-  if(session.unsaved)return notify('Save failed','Export your changes and retry the save before switching.');
-  await exclusive(async()=>{
-    const s=session;
-    if(s.remote){
-      if(s.dirty)await timed(flush(s));
-      if(s.unsaved)throw Error('Local save failed. Export the workspace first.');
-      if((s.dirty || s.conflict) && !confirm('Sync is pending. Sign out and keep this account’s browser draft for the next sign-in?'))return;
-    }
-    if(cloud?.user || (cloud && connectionIssue)){
-      try{await timed(cloud.account.deleteSession({sessionId:'current'}))}catch(err){if(err.code!==401)throw err}
-    }
-    cloud=disconnect?null:cloud&&{...cloud,user:null};
-    connectionIssue='';
-    if(disconnect){savedConfig=null;localStorage.setItem(CONFIG_KEY,'')}
-    if(s.remote)activate(readSession(LOCAL_KEY));else show('Settings');
-  });
-}
-function settings(){
-  const c=cloud?.config || savedConfig || {};
-  const fields=[['endpoint','Endpoint','https://cloud.appwrite.io/v1'],['projectId','Project ID',''],['databaseId','Database ID','nietzsche'],['tableId','Workspace table ID','workspace'],['bucketId','Storage bucket ID (optional)','files'],['aiFunctionId','AI function ID (optional)','nietzsche-ai']];
-  content.innerHTML=header('SYSTEM','Settings','Workspace storage, backups and Appwrite access.')+`
-    <div class="layout2 settings">
-    <div class="card"><div class="cardhead"><h3>WORKSPACE</h3><span id="saveStatus" class="chip"></span></div>
-    <div class="body">
-      <h3>${esc(cloud?.user?.email||'Local workspace')}</h3>
-      <p>${session.remote?'Edits are stored in this browser and queued for Appwrite. Sign out to return to local work.':'Work stays in this browser. Export a backup before switching browsers or moving this file.'}</p>
-      <p>Last change · <span id="lastSaved"></span></p>
-      <div class="actions"><button class="primary" onclick="exportWorkspace()">Export JSON</button>
-      <button class="secondary" onclick="importWorkspace()">Import JSON</button><button class="secondary" id="retry" onclick="retry()">Retry</button></div>
-      <div id="conflictPanel" class="module spaced" hidden><h3>Choose a workspace</h3>
-      <p>The browser and cloud copies differ. Export both before choosing. Your choice creates a backup in this browser.</p>
-      <div class="actions"><button class="secondary" onclick="exportRemote()">Export cloud</button>
-      <button class="secondary" onclick="resolveConflict('cloud')">Use cloud</button><button class="secondary" onclick="resolveConflict('mine')">Keep browser copy</button></div></div>
-      <div class="spaced actions"><button class="iconbtn" onclick="restoreBackup()">Restore previous snapshot</button>
-      ${session.legacy?'<button class="iconbtn" onclick="downloadLegacy()">Export v2.1 browser copy</button>':''}
-      ${session.block?'<button class="iconbtn" onclick="downloadRaw()">Export stored data</button>':''}</div>
-      <p>Import and restore replace the open workspace after confirmation. A snapshot of the previous version stays here.</p>
-    </div></div>
-    <div class="card"><div class="cardhead"><h3>APPWRITE</h3><span class="chip">${cloud?.user?'Signed in':cloud?'Configured':'Local'}</span></div>
-      <div class="body">
-        <div class="actions">${cloud?.user?'<button class="secondary" onclick="signOut()">Sign out</button>':cloud&&!connectionIssue?'<button class="primary" onclick="openAuth()">Sign in / Sign up</button>':''}
-        ${cloud||savedConfig?'<button class="secondary" onclick="signOut(true)">Disconnect</button>':''}</div>
-        <p>${cloud?.user?'Sign out before editing the connection.':'Connect your own Appwrite project to sync this account across devices.'}</p>
-        <form id="configForm" class="fields" onsubmit="event.preventDefault();connectAppwrite()">
-        ${fields.map(([id,label,placeholder])=>`<div class="field"><label for="aw_${id}">${label}</label><input id="aw_${id}" value="${esc(c[id])}" placeholder="${placeholder}" ${cloud?.user?'disabled':''}></div>`).join('')}
-        ${cloud?.user?'':'<button class="primary">Connect Appwrite</button>'}</form>
-      </div></div></div>`;
-  renderStatus();
-}
+
 function admin(){
   const user=cloud?.user;
   const admin=user?.labels?.some(label=>['admin','administrator'].includes(label));
@@ -619,44 +787,35 @@ function download(name,raw,type='application/json'){
   a.href=URL.createObjectURL(new Blob([raw],{type}));a.download=name;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
-function exportWorkspace(){download('nietzsche-'+isoDay()+'.json',JSON.stringify(state,null,2))}
+function exportWorkspace(){if(!session)return;download('nietzsche-'+isoDay()+'.json',JSON.stringify(state,null,2))}
 function exportRemote(){
   const row=session.conflict?.row;
   if(row)download('nietzsche-cloud-'+isoDay()+'.json',row.raw);
   else notify('Cloud row unavailable','No cloud snapshot to export.');
 }
-function downloadLegacy(){
-  if(confirm('The v2.1 browser copy may belong to a previously signed-in account. Export only your own data.'))
-    download('nietzsche-v21.json',localStorage.getItem('nietzscheOS'));
-}
-function downloadRaw(){
-  try{download('nietzsche-recovery.json',localStorage.getItem(session.key)??localStorage.getItem('nietzscheOS')??'')}
-  catch{notify('Browser storage is unavailable')}
-}
+
 function backupKey(s){return s.key+'.previous'}
-function snapshot(s,value){
+async function snapshot(s,value){
+  await s.chain;if(s!==session)throw Error("Account changed.");
   if(s.block || s.unsaved || s.running || localStorage.getItem(s.key)!==s.raw)
     throw Error('Save or reload this workspace before replacing it.');
-  localStorage.setItem(backupKey(s),JSON.stringify(value));
+  const backup=await seal(s,backupKey(s),JSON.stringify(value));
+  if(s!==session)throw Error("Account changed.");
+  localStorage.setItem(backupKey(s),backup);
 }
-function replaceWorkspace(next){
+async function replaceWorkspace(next){
   const s=session;
   if(s.conflict)throw Error('Resolve the cloud conflict first.');
   next=normalize(next);
-  if(s.unreadable && !s.remote){
-    if(!confirm('Restore this backup in place of unreadable local data? The original will be kept in a recovery key.'))return;
-    if(localStorage.getItem(s.key)!==s.raw)throw Error('Stored data changed. Reload first.');
-    if(s.raw!==null)localStorage.setItem(s.key+'.recovery.'+Date.now(),s.raw);
-    const old=state,previous={...s};
-    state=next;s.block='';s.unreadable=false;
-    if(!save()){state=old;Object.assign(s,previous);renderStatus();throw Error('Could not store the backup.')}
-    resetView();show('Settings');notify('Local backup restored');return;
-  }
+
   if(!confirm('Replace the open workspace with '+next.projects.length+' projects and '+next.tasks.length+' tasks? A backup will be kept in this browser.'))return;
-  snapshot(s,state);
+  await snapshot(s,state);
+  if(s!==session)return;
   const old=state,previous={...s};
   state=next;
-  if(!save()){
+  const ok=await save();
+  if(s!==session)return;
+  if(!ok){
     state=old;Object.assign(s,previous);renderStatus();
     throw Error('Import stopped. Could not save a new browser copy.');
   }
@@ -670,16 +829,17 @@ function importWorkspace(){
       const file=input.files?.[0];if(!file)return;
       const incoming=JSON.parse(await file.text());
       if(s!==session || busy)throw Error('Workspace changed. Select the file again.');
-      replaceWorkspace(incoming);
+      await exclusive(()=>replaceWorkspace(incoming));
     }catch(err){notify('Import stopped',err.message)}
   };
   input.click();
 }
-function restoreBackup(){
+async function restoreBackup(){
   try{
     const data=localStorage.getItem(backupKey(session));
     if(!data)throw Error('No earlier import or conflict snapshot in this browser.');
-    replaceWorkspace(JSON.parse(data));
+    const s=session; const previous=await unseal(s,backupKey(s),data);
+    if(s===session)await exclusive(()=>replaceWorkspace(previous));
   }catch(err){notify('Restore stopped',err.message)}
 }
 async function resolveConflict(choice){
@@ -693,13 +853,16 @@ async function resolveConflict(choice){
     const useCloud=choice==='cloud';
     if(useCloud && !row)throw Error('The cloud row is missing. Export your work or keep the browser copy.');
     if(!confirm(useCloud?'Use the cloud version and back up the browser copy?':'Save this browser version to Appwrite and back up the remote copy locally?'))return;
-    snapshot(s,useCloud?state:(row?.value||state));
+    await snapshot(s,useCloud?state:(row?.value||state));
+    if(s!==session)return;
     const previous={...s},old=state;
     s.base=row?.version??null;s.conflict=null;s.attempt=null;s.problem='';
     if(useCloud){
       state=s.value=row.value;s.dirty=false;s.changedAt=row.stamp||row.version;
     }else s.dirty=true;
-    if(!persist(s)){state=old;Object.assign(s,previous);throw Error('Insufficient storage to switch safely.')}
+    const ok=await persist(s);
+    if(s!==session)return;
+    if(!ok){state=old;Object.assign(s,previous);throw Error('Insufficient storage to switch safely.')}
     resetView();show('Settings');
     if(s.dirty)await flush(s);
   });
@@ -743,7 +906,7 @@ function markPage(page){
   crumb.textContent=page;$('sidebar').classList.remove('open');
 }
 function show(page){
-  if(busy && !session)return;
+  if(!session || !cloud?.user)return;
   activeProject='';markPage(page);
   const render={Dashboard:dashboard,Projects:projects,Tasks:tasks,Calendar:calendar,Files:filesPage,Notes:notesPage,CRM:crm,Finance:finance,Analytics:analytics,AI:ai,Automations:automations,Settings:settings,Admin:admin};
   (render[page]||dashboard)();renderStatus();
@@ -758,14 +921,14 @@ $('modeChip').onclick=()=>show('Settings');
 $('profile').onclick=()=>{
   if($('profileMenu')){$('profileMenu').remove();return}
   const el=document.createElement('div');el.className='profile-menu';el.id='profileMenu';
-  el.innerHTML=`<div class="pm-head">${esc(cloud?.user?.email||'Local workspace')}</div><div class="pm-body">
+  el.innerHTML=`<div class="pm-head">${esc(cloud?.user?.email||'Account')}</div><div class="pm-body">
     <button onclick="show('Settings')">Settings & backups</button>
     <button onclick="show('Admin')">Admin console</button>
     ${cloud?.user?'<button onclick="signOut()">Sign out</button>':''}</div>`;
   el.onclick=()=>el.remove();document.body.appendChild(el);
 };
 function dashboard(){
-  const now=new Date(),hour=now.getHours(),name=cloud?.user?.name||cloud?.user?.email?.split('@')[0]||'James';
+  const now=new Date(),hour=now.getHours(),name=cloud?.user?.name||cloud?.user?.email?.split('@')[0]||'Account';
   const open=state.tasks.filter(t=>!t.done),today=isoDay(),due=open.filter(t=>t.due===today);
   const events=state.events.filter(e=>e.date>=today).sort(byDate);
   const active=state.projects.filter(p=>p.status==='Active');
@@ -775,7 +938,7 @@ function dashboard(){
   const panel=(title,action,html,empty)=>`<div class="card"><div class="cardhead"><h3>${title}</h3>${action}</div><div class="body">${html||`<p class="subtle">${empty}</p>`}</div></div>`;
   content.innerHTML=header(now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}).toUpperCase(),
     'Good '+(hour<12?'morning':hour<18?'afternoon':'evening')+', '+esc(name)+'.',
-    session.remote?'Your Appwrite workspace.':session.raw!==null?'Your local workspace.':'A local workspace with sample projects.',
+    'Your private workspace.',
     `<div class="actions"><button class="iconbtn" onclick="openSearch()">Search</button><button class="primary" onclick="newProject()">+ New Project</button></div>`)
     +reminderSummary()+`<div class="grid4">
       ${metric('ACTIVE PROJECTS',active.length,state.projects.length+' total','Projects')}
@@ -932,12 +1095,12 @@ function selectNote(id){window.activeNoteId=id;notesPage()}function updateNote()
 function filesPage(){const current=window.currentFolder||'',folders=state.folders.filter(f=>(f.parent||'')===current),files=state.files.filter(f=>(f.folder||'')===current);content.innerHTML=header('WORKSPACE','Files','Organize text files and older file records by folder and project.','<div style="display:flex;gap:8px"><button class="secondary" onclick="newFolder()">+ Folder</button><button class="primary" onclick="newFile()">+ New File</button></div>')+`<div class="card"><div class="filetoolbar"><button class="secondary" onclick="goRootFolder()">Workspace</button>${current?`<button class="secondary" onclick="goParentFolder()">← Up</button><span class="chip">${esc(current)}</span>`:''}<span class="chip" style="margin-left:auto">${files.length} files · ${folders.length} folders</span></div>${folders.map(f=>`<div class="folderrow"><span>▰ ${esc(f.name)}</span><button class="iconbtn" onclick="openFolder('${f.id}')">Open</button></div>`).join('')||'<div style="padding:12px 16px;color:var(--muted)">No folders here.</div>'}<div class="folderrow" style="font-size:11px;color:var(--muted)">FILES</div><div class="filegrid">${files.map(f=>`<div class="fileitem" onclick="fileMenu('${f.id}')"><div class="fileicon">□</div><b>${esc(f.name)}</b><small>${esc(f.type)} · ${esc(f.size)}${f.project?' · '+esc(f.project):''}</small></div>`).join('')||'<div style="padding:12px;color:var(--muted)">No files here.</div>'}</div></div>`}
 function crm(){content.innerHTML=header('WORKSPACE','CRM','Contacts, prospects and clients.','<button class="primary" onclick="newContact()">+ Contact</button>')+`<div class="grid4"><div class="metric"><small>CONTACTS</small><strong>${state.contacts.length}</strong></div><div class="metric"><small>CLIENTS</small><strong>${state.contacts.filter(c=>c.status==='Client').length}</strong></div><div class="metric"><small>LEADS</small><strong>${state.contacts.filter(c=>c.status==='Lead').length}</strong></div><div class="metric"><small>PROSPECTS</small><strong>${state.contacts.filter(c=>c.status==='Prospect').length}</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>CONTACTS</h3></div><div class="body">${state.contacts.map(c=>`<div class="project"><div><b>${esc(c.name)}</b><div><span>${esc(c.company)} · ${esc(c.email)}</span></div></div><span class="chip">${esc(c.status)}</span></div>`).join('')}</div></div>`}function newContact(){const name=prompt('Name');if(!name?.trim())return;state.contacts.unshift({id:'c'+Date.now(),name:name.trim(),company:prompt('Company')||'',email:prompt('Email')||'',status:prompt('Status: Lead, Client, Prospect','Lead')||'Lead'});save();crm()}
 function analytics(){const done=state.tasks.filter(t=>t.done).length;content.innerHTML=header('SYSTEM','Analytics','Operational metrics from your workspace.','<button class="iconbtn" onclick="show(\'Dashboard\')">Back</button>')+`<div class="grid4"><div class="metric"><small>PROJECTS</small><strong>${state.projects.length}</strong></div><div class="metric"><small>OPEN TASKS</small><strong>${state.tasks.length-done}</strong></div><div class="metric"><small>COMPLETED</small><strong>${done}</strong></div><div class="metric"><small>AVG PROJECT</small><strong>${Math.round(state.projects.reduce((a,p)=>a+p.progress,0)/Math.max(1,state.projects.length))}%</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>PROJECT PERFORMANCE</h3></div><div class="body">${state.projects.map(p=>`<div class="project"><div style="flex:1"><b>${esc(p.name)}</b><div class="bar"><i style="width:${p.progress}%"></i></div></div><span>${p.progress}%</span></div>`).join('')}</div></div>`}
-function ai(){content.innerHTML=header('INTELLIGENCE','Nietzsche AI','Connect your Appwrite function in Settings for Gemini assistance.','<button class="primary" onclick="openAIChat()">New chat</button>')+`<div class="layout2"><div class="card"><div class="cardhead"><h3>AI CHAT</h3><span class="chip" id="aiStatus">Checking…</span></div><div class="body"><div id="aiMessages" style="display:grid;gap:10px;max-height:440px;overflow:auto"><div class="module"><h3>Nietzsche Intelligence</h3><p>Sending a message shares your prompt, project names, progress and open task titles with your configured Appwrite AI function.</p></div></div><div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px"><textarea id="aiInput" style="min-height:90px;border:1px solid var(--line);background:#0b0f14;color:#fff;padding:12px;border-radius:9px" placeholder="Ask Nietzsche AI…"></textarea><button class="primary" onclick="sendAI()">Send</button></div></div></div><div class="card"><div class="cardhead"><h3>WORKSPACE CONTEXT</h3></div><div class="body"><div class="project"><div><b>Projects</b><div><span>${state.projects.length} projects</span></div></div></div><div class="project"><div><b>Open tasks</b><div><span>${state.tasks.filter(t=>!t.done).length} tasks</span></div></div></div><div class="project"><div><b>Notes</b><div><span>${state.notes.length} notes</span></div></div></div><div class="project"><div><b>Events</b><div><span>${state.events.length} events</span></div></div></div></div></div></div>`;updateAIStatus()}
+function ai(){content.innerHTML=header('INTELLIGENCE','Nietzsche AI','The workspace owner can enable an Appwrite AI function.','<button class="primary" onclick="openAIChat()">New chat</button>')+`<div class="layout2"><div class="card"><div class="cardhead"><h3>AI CHAT</h3><span class="chip" id="aiStatus">Checking…</span></div><div class="body"><div id="aiMessages" style="display:grid;gap:10px;max-height:440px;overflow:auto"><div class="module"><h3>Nietzsche Intelligence</h3><p>Sending a message shares your prompt, project names, progress and open task titles with your configured Appwrite AI function.</p></div></div><div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px"><textarea id="aiInput" style="min-height:90px;border:1px solid var(--line);background:#0b0f14;color:#fff;padding:12px;border-radius:9px" placeholder="Ask Nietzsche AI…"></textarea><button class="primary" onclick="sendAI()">Send</button></div></div></div><div class="card"><div class="cardhead"><h3>WORKSPACE CONTEXT</h3></div><div class="body"><div class="project"><div><b>Projects</b><div><span>${state.projects.length} projects</span></div></div></div><div class="project"><div><b>Open tasks</b><div><span>${state.tasks.filter(t=>!t.done).length} tasks</span></div></div></div><div class="project"><div><b>Notes</b><div><span>${state.notes.length} notes</span></div></div></div><div class="project"><div><b>Events</b><div><span>${state.events.length} events</span></div></div></div></div></div></div>`;updateAIStatus()}
 function openAIChat(){show('AI');setTimeout(()=>document.getElementById('aiInput')?.focus(),60)}
-async function sendAI(){const input=document.getElementById('aiInput');if(!input)return;const q=input.value.trim();if(!q)return;const box=document.getElementById('aiMessages');box.insertAdjacentHTML('beforeend',`<div class="module"><b>You</b><p style="margin-top:6px">${esc(q)}</p></div>`);input.value='';if(!cloud?.user||!cloud?.config.aiFunctionId){box.insertAdjacentHTML('beforeend','<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px">Sign in and configure an AI Function ID in Settings first.</p></div>');return}const id='thinking'+Date.now();box.insertAdjacentHTML('beforeend',`<div class="module" id="${id}"><b>Nietzsche AI</b><p style="margin-top:6px">Thinking…</p></div>`);try{const context=`You are Nietzsche AI inside Nietzsche OS. Be concise, practical, and specific. Workspace has ${state.projects.length} projects, ${state.tasks.filter(t=>!t.done).length} open tasks, ${state.notes.length} notes and ${state.events.length} events. Projects: ${state.projects.map(p=>p.name+' ('+p.progress+'%)').join(', ')}. Open tasks: ${state.tasks.filter(t=>!t.done).map(t=>t.title).join(', ')}.`;const text=await generate(q,context);document.getElementById(id)?.remove();box.insertAdjacentHTML('beforeend',`<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px;white-space:pre-wrap">${esc(text)}</p></div>`)}catch(err){document.getElementById(id)?.remove();box.insertAdjacentHTML('beforeend',`<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px">AI error: ${esc(err.message||String(err))}</p></div>`)}box.scrollTop=box.scrollHeight}
-function openSearch(){if(searchOpen)return;searchOpen=true;const d=document.createElement('div');d.className='palette';d.id='searchOverlay';d.innerHTML=`<div class="palettebox"><input id="searchInput" autofocus placeholder="Search or run a command…"><div class="palette-results" id="searchResults"></div></div>`;document.body.appendChild(d);d.onclick=e=>{if(e.target===d)closeSearch()};document.getElementById('searchInput').oninput=e=>search(e.target.value);search('');$('searchInput').focus()}function closeSearch(){document.getElementById('searchOverlay')?.remove();searchOpen=false}
+async function sendAI(){const input=document.getElementById('aiInput');if(!input)return;const q=input.value.trim();if(!q)return;const box=document.getElementById('aiMessages');box.insertAdjacentHTML('beforeend',`<div class="module"><b>You</b><p style="margin-top:6px">${esc(q)}</p></div>`);input.value='';if(!cloud?.user||!cloud?.config.aiFunctionId){box.insertAdjacentHTML('beforeend','<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px">The AI function is not configured for this site.</p></div>');return}const id='thinking'+Date.now();box.insertAdjacentHTML('beforeend',`<div class="module" id="${id}"><b>Nietzsche AI</b><p style="margin-top:6px">Thinking…</p></div>`);try{const context=`You are Nietzsche AI inside Nietzsche OS. Be concise, practical, and specific. Workspace has ${state.projects.length} projects, ${state.tasks.filter(t=>!t.done).length} open tasks, ${state.notes.length} notes and ${state.events.length} events. Projects: ${state.projects.map(p=>p.name+' ('+p.progress+'%)').join(', ')}. Open tasks: ${state.tasks.filter(t=>!t.done).map(t=>t.title).join(', ')}.`;const text=await generate(q,context);document.getElementById(id)?.remove();box.insertAdjacentHTML('beforeend',`<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px;white-space:pre-wrap">${esc(text)}</p></div>`)}catch(err){document.getElementById(id)?.remove();box.insertAdjacentHTML('beforeend',`<div class="module"><b>Nietzsche AI</b><p style="margin-top:6px">AI error: ${esc(err.message||String(err))}</p></div>`)}box.scrollTop=box.scrollHeight}
+function openSearch(){if(!session||searchOpen)return;searchOpen=true;const d=document.createElement('div');d.className='palette';d.id='searchOverlay';d.innerHTML=`<div class="palettebox"><input id="searchInput" autofocus placeholder="Search or run a command…"><div class="palette-results" id="searchResults"></div></div>`;document.body.appendChild(d);d.onclick=e=>{if(e.target===d)closeSearch()};document.getElementById('searchInput').oninput=e=>search(e.target.value);search('');$('searchInput').focus()}function closeSearch(){document.getElementById('searchOverlay')?.remove();searchOpen=false}
 function search(q){const r=document.getElementById('searchResults');const term=q.toLowerCase().trim(),rows=[];[...nav,["Settings"],["Admin"]].forEach(([n])=>{if(!term||n.toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="nav" data-page="${n}"><b>Open ${n}</b><span>Navigation</span></div>`)});[['New Project','newproject'],['New Task','newtask'],['New Note','newnote'],['New Event','newevent']].forEach(([n,c])=>{if(!term||n.toLowerCase().includes(term))rows.push(`<div class="palrow" data-cmd="${c}"><b>${n}</b><span>Command</span></div>`)});state.projects.filter(p=>p.name.toLowerCase().includes(term)).slice(0,8).forEach(p=>rows.push(`<div class="palrow" data-cmd="project" data-id="${p.id}"><b>${esc(p.name)}</b><span>Project</span></div>`));r.innerHTML=rows.slice(0,20).join('')||'<div style="padding:14px;color:var(--muted)">No matches.</div>'}
-document.addEventListener('click',e=>{const row=e.target.closest('.palrow');if(!row)return;const c=row.dataset.cmd;if(c==='nav')show(row.dataset.page);else if(c==='newproject')newProject();else if(c==='newtask')newTask();else if(c==='newnote')newNote();else if(c==='newevent')newEvent();else if(c==='project')openProject(row.dataset.id);closeSearch()});document.addEventListener('keydown',e=>{if($('editDialog')?.open||busy)return;if(e.key==='Escape'){closeSearch();closeProjectModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$("projectModal"))openSearch()}});
+document.addEventListener('click',e=>{const row=e.target.closest('.palrow');if(!row)return;const c=row.dataset.cmd;if(c==='nav')show(row.dataset.page);else if(c==='newproject')newProject();else if(c==='newtask')newTask();else if(c==='newnote')newNote();else if(c==='newevent')newEvent();else if(c==='project')openProject(row.dataset.id);closeSearch()});document.addEventListener('keydown',e=>{if(!session||$('editDialog')?.open||busy)return;if(e.key==='Escape'){closeSearch();closeProjectModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$("projectModal"))openSearch()}});
 function money(cents){return (cents/100).toLocaleString('en-US',{style:'currency',currency:'USD'})}
 function finance(){
   const rows=[...state.transactions].sort((a,b)=>b.date.localeCompare(a.date));
@@ -1012,14 +1175,7 @@ async function generate(prompt,context){
     throw Error(result.error||'The AI function failed.');
   return result.text;
 }
-async function boot(){
-  activate(readSession(LOCAL_KEY));
-  try{
-    const saved=localStorage.getItem(CONFIG_KEY);
-    if(saved){savedConfig=JSON.parse(saved);await connect(savedConfig)}
-  }catch{connectionIssue='Connection settings could not be read. Check Settings before connecting.'}
-  renderStatus();
-}
+
 window.ready=boot();
 
 </script>
