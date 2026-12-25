@@ -1,4 +1,4 @@
-# Nietzsche OS 2.12.1
+# Nietzsche OS 2.13.0
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
@@ -12,7 +12,7 @@ Enter your email address and select **Send sign-in code**. Type the six digits f
 - **Datasets** records source paths, versions and split notes. **Lab book** keeps observations tied to a project.
 - **Compare** shows changes from a baseline only for distinct runs with matching nonempty evaluation set and tokenizer IDs. Accuracy changes are percentage points. Confirm the scoring method and test examples yourself.
 - **Research** stays in the Studio dock and shows **Coming soon**, like Nietzsche AI. Opening it leaves your workspace and bookmarks unchanged.
-- **Training Monitor** opens the existing private Nietzsche dashboard in a dedicated Studio window. [Open the monitor tool](https://nietzscheproductions.github.io/Nietzsche-OS/#monitor). The named Training Monitor tool opens its fixed private dashboard directly in a full Studio tab; other website addresses still require ordinary site permission. If ChatGPT sign-in is required, sign in separately using the explicit control, then reload the internal tab. It retains its separate ChatGPT authentication and Google Drive authorization; Nietzsche OS never receives telemetry or connector credentials. If embedded authentication is blocked, use **Open externally** to sign in and view the private dashboard.
+- **Training Monitor** opens the existing private Nietzsche dashboard as a standard OS page. [Open the monitor page](https://nietzscheproductions.github.io/Nietzsche-OS/#monitor). Training Monitor opens as its own standard sidebar page, next to Tasks and the other OS pages. The ML Studio dock shortcut opens that same page. The private dashboard is embedded directly in the content area, with no browser toolbar or nested Studio window. If ChatGPT sign-in is required, select Sign in, then reload the monitor from the same OS page. It retains its separate ChatGPT authentication and Google Drive authorization; Nietzsche OS never receives telemetry or connector credentials. If embedded authentication is blocked by the browser, use **Sign in** to access the private dashboard in its own top-level page.
 
 ### Browsing controls
 

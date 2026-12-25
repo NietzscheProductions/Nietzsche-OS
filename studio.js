@@ -77,11 +77,10 @@ window.Studio=(()=>{
   }
   function open(k){
     if(!visible()||!Object.hasOwn(apps,k))return;
+    if(k==='monitor'){show('Training Monitor');return;}
     let win=get('lab-'+k);
     if(!win){positions[k]={};mount(k);size(k,Math.min(685,get('labArea').clientWidth*.84),get('labArea').clientHeight*.91,(top*25)%115,(top*12)%50)}
     focus(k);
-    // The dedicated monitor immediately uses the full Studio workspace.
-    if(k==='monitor')get('lab-monitor').classList.add('full');
   }
   function hide(k,close){
     const win=get('lab-'+k);
@@ -142,7 +141,6 @@ window.Studio=(()=>{
     if(k==='compare')comparison(body);
     if(k==='notes'||k==='data')records(k,body);
     if(k==='web')comingSoon(body,apps.web[1]);
-    if(k==='monitor')trainingMonitor(body);
   }
   const cta=(label,cmd)=>`<button class="gold" onclick="Studio.${cmd}">${label}</button>`;
   const empty=(title,detail)=>`<div class="labEmpty"><strong>${title}</strong><p>${detail}</p></div>`;
@@ -220,25 +218,6 @@ window.Studio=(()=>{
         if(old)Object.assign(old,next);else(state[key]??=[]).unshift(next);
         logChange((data?'Dataset · ':'Lab note · ')+next.name);refresh(k);
       });
-  }
-  function trainingMonitor(el){
-    if(!window.Sites?.monitorURL){el.textContent='Training monitor is unavailable. Reload Nietzsche and try again.';return}
-    if(Sites.native){
-      el.innerHTML='<div class="labEmpty"><strong>Private training monitor</strong><p>View live telemetry, full loss and accuracy history, and checkpoint comparisons. The monitor requires its own ChatGPT authorization.</p><a class="gold" id="secureMonitor" target="_blank" rel="noopener noreferrer">Open monitor in Nietzsche tab</a></div>';
-      const link=get('secureMonitor');link.href=Sites.monitorURL;link.onclick=e=>{if(!visible())e.preventDefault()};
-      return;
-    }
-    const frame=document.createElement('iframe');
-    frame.title='Nietzsche private training monitor';
-    frame.id='monitorBrowser';
-    frame.src='browser/?studio=1&tool=monitor&v=212';
-    frame.onVisit=()=>{
-      if(!visible()||!frame.isConnected)return;
-      focus('monitor');get('lab-monitor').classList.add('full');
-    };
-    frame.onfocus=()=>{if(visible()&&frame.isConnected)focus('monitor')};
-    el.classList.add('tabbedResearch');
-    el.replaceChildren(frame);
   }
   // Parked while Research shows its placeholder. The monitor uses its own launcher.
   function research(el){

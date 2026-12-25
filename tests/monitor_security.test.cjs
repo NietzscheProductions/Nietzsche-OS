@@ -37,7 +37,7 @@ test('the fixed monitor launcher opens only its own site directly while arbitrar
   assert.match(app,/const href=Sites.monitorURL;\s*WebViews.visit\(current,href\)/);
   assert.match(app,/Sites.go\(url,href=>/);
   assert.match(policy,/const monitorURL='https:\/\/nietzsche-training-monitor\.usa-groups-9315\.chatgpt\.site\/'/);
-  assert.match(studio,/frame.src='browser\/\?studio=1&tool=monitor&v=212'/);
+  assert.match(studio,/if\(k==='monitor'\)\{show\('Training Monitor'\);return;\}/);
 });
 
 test('monitor sign-in status validates exact origin and iframe without changing authentication or allowing popups',()=>{
