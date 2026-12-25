@@ -191,7 +191,7 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.15.0'}
+.brand:after{content:'V2.16.0'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -206,12 +206,13 @@ button.metric{color:inherit;text-align:left}
 #body-web .comingSoon h2{font-size:clamp(27px,8cqw,46px)}
 </style>
 <link rel="stylesheet" href="browser/policy.css">
-<link rel="stylesheet" href="studio.css?v=2141">
-<script src="browser/policy.js?v=2141"></script>
-<script src="studio.js?v=2141"></script>
-<link rel="stylesheet" href="monitor-page.css?v=2141">
-<script src="monitor-native-dashboard.js?v=2141"></script>
-<script src="monitor-page.js?v=2141"></script>
+<link rel="stylesheet" href="studio.css?v=2160">
+<script src="browser/policy.js?v=2160"></script>
+<script src="studio.js?v=2160"></script>
+<link rel="stylesheet" href="monitor-page.css?v=2160">
+<script src="monitor-native-dashboard.js?v=2160"></script>
+<script src="monitor-page.js?v=2160"></script>
+<script src="studio-training.js?v=2160"></script>
 <link rel="stylesheet" href="crm.css?v=215">
 <script src="crm.js?v=215"></script>
 </head>
@@ -659,7 +660,7 @@ async function verifySession(s){
   }finally{
     s.checking=false;
     if(s===session){
-      if(!document.hidden){$('shell').hidden=false;$('shell').inert=busy;$('gate').hidden=true;$('editDialog').hidden=false}
+      if(!document.hidden){$('shell').hidden=false;$('shell').inert=busy;$('gate').hidden=true;$('editDialog').hidden=false;window.Studio?.syncTraining?.()}
       watch(s);
     }
   }
@@ -756,7 +757,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted)boot()});
 document.addEventListener('visibilitychange',()=>{
   if(!session)return;
   if(document.hidden){
-    $('shell').hidden=true;$('shell').inert=true;resetTransient();
+    $('shell').hidden=true;$('shell').inert=true;window.Studio?.stopTraining?.();resetTransient();
     if(session.dirty)flush(session);
   }else{
     gate('loading');$('gate').hidden=false;verifySession(session);
@@ -929,6 +930,7 @@ function required(id){const v=value(id);if(!v)throw Error('Enter a name or title
 function logChange(text){state.activity.unshift([text,new Date().toLocaleString()]);save()}
 function viewProject(id){return state.projects.find(p=>p.id===id)}
 function markPage(page){
+  if(currentPage==='Studio')window.Studio?.stopTraining?.();
   content.classList.toggle('studioView',page==='Studio');
   currentPage=page;
   document.querySelectorAll('#sidebar [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));

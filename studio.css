@@ -66,3 +66,35 @@
 #lab-web:has(.tabbedResearch) .labHandle,#lab-monitor:has(.tabbedResearch) .labHandle{background-color:#192638;border-radius:5px;bottom:0;right:0}
 
 @media(max-width:710px){#dock-monitor{white-space:normal;line-height:1.15;text-align:center}}
+
+/* The monitor shares the Runs window. Keep project controls independent. */
+#studioLive:empty{display:none}
+#studioLive{padding:15px 17px;margin-bottom:20px;border-radius:14px;border:1px solid #36506b;background:linear-gradient(125deg,#17293e,#111f32 85%);color:#b6c9e0;font-size:13px;line-height:1.55}
+#studioLive [hidden]{display:none}
+#studioLive strong{font-size:16px;color:#f4f7fb;letter-spacing:-.3px}
+#studioLive .labRow{margin:0;gap:9px}
+#studioLive button{padding:7px 10px;font-size:12px}
+#studioLive button:disabled{opacity:.6;cursor:default}
+#studioLive select{flex:1 1 176px}
+#tmState{font-size:12px;margin-right:auto;color:#a6cbdc}
+#tmState.caution{color:#ffcf8c}
+#tmLive{margin-top:10px;font-variant-numeric:tabular-nums}
+#tmLive.active{color:#8be6c7}
+#tmLive.active:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 7px 1px 0}
+#tmData{margin-top:14px}
+#tmData .labRow{justify-content:flex-start}
+#studioLive #tmReview{color:#ffdb9c;border-color:#816746;background:#342e27}
+#studioLive #tmReview:hover{background:#4c3e2c}
+#tmMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px}
+#tmMetrics span{border-left:2px solid #405d7c;padding-left:10px}
+#tmMetrics b{font-size:clamp(16px,4cqw,23px);font-weight:580;color:#fff;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+#tmWeights{color:#f5d399;margin:0 0 12px}
+#studioLive small{letter-spacing:0}
+#tmData>small{font-weight:400;margin-top:10px}
+@container(max-width:420px){
+  #studioLive{padding:12px}
+  #studioLive strong{flex-basis:100%}
+  #tmMetrics small{font-size:10px}
+  #tmMetrics span{padding-left:6px}
+  #tmMetrics{grid-template-columns:1.3fr 1fr 1fr}
+}
