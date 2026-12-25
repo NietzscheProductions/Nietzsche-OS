@@ -53,7 +53,7 @@ window.Studio=(()=>{
     <div class="labArea" id="labArea"><div class="wall"><b>Nietzsche</b><span>Open a tool from the dock</span></div></div>
     <div class="labDock">${Object.entries(apps).map(([k,[icon,label]])=>`<button id="dock-${k}" onclick="Studio.open('${k}')"><i>${icon}</i>${label}</button>`).join('')}</div>
     </div>`;
-    if(!Object.keys(positions).length){positions.runs={};if(get('labArea').clientWidth>850)positions.web={}}
+    if(!Object.keys(positions).length)positions.runs={};
     for(const k of Object.keys(positions))mount(k);
     tile(false);
   }
@@ -141,7 +141,7 @@ window.Studio=(()=>{
     if(k==='runs')runs(body);
     if(k==='compare')comparison(body);
     if(k==='notes'||k==='data')records(k,body);
-    if(k==='web')research(body);
+    if(k==='web')comingSoon(body,apps.web[1]);
     if(k==='monitor')trainingMonitor(body);
   }
   const cta=(label,cmd)=>`<button class="gold" onclick="Studio.${cmd}">${label}</button>`;
@@ -240,6 +240,7 @@ window.Studio=(()=>{
     el.classList.add('tabbedResearch');
     el.replaceChildren(frame);
   }
+  // Parked while Research shows its placeholder. The monitor uses its own launcher.
   function research(el){
     if(!window.Sites){el.textContent='Site controls unavailable. Reload and try again.';return}
     if(!Sites.native){

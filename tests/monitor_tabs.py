@@ -18,7 +18,7 @@ def check(browser):
             route.fulfill(path=ROOT / 'browser' / path)
         elif url == MONITOR:
             requests.append(url)
-            route.fulfill(content_type='text/html', body='<h1>Private monitor fixture</h1><script>fetch("/api/snapshot",{method:"POST"}).then(r=>r.json()).then(j=>document.body.append(j.label))</script>')
+            route.fulfill(content_type='text/html', body='<h1>Private monitor fixture</h1><output></output><script>fetch("/api/snapshot",{method:"POST"}).then(r=>r.json()).then(j=>document.querySelector("output").append(j.label))</script>')
         elif url == MONITOR+'api/snapshot':
             requests.append(url)
             assert route.request.headers.get('origin') == MONITOR.rstrip('/')

@@ -259,6 +259,31 @@ test('Nietzsche AI opens a static Coming soon page without workspace changes',as
   assert.equal(a.run('content.innerHTML'),'');
 });
 
+test('Research uses the AI placeholder on demand without launching a browser or saving', async()=>{
+  const api=fake(),a=await api.start();
+  const before=a.run('JSON.stringify(state)');
+  a.show('AI');
+  const expected=a.run('content.innerHTML').replace('Nietzsche AI','Research');
+  const get=a.document.getElementById;
+  get('labArea').clientWidth=1200;
+  // The sandbox normally creates missing nodes on lookup. Model a closed window.
+  let mounted=false;
+  const append=get('labArea').append.bind(get('labArea'));
+  get('labArea').append=el=>{if(el.id==='lab-web')mounted=true;append(el)};
+  a.document.getElementById=id=>id==='lab-web'&&!mounted?null:get(id);
+  a.show('Studio');
+  assert.match(a.run('content.innerHTML'),/id="dock-web"[^>]*>.*Research/);
+  assert.equal(mounted,false);
+  a.Studio.open('web');
+  assert.ok(mounted);
+  const html=get('body-web').innerHTML;
+  assert.equal(html,expected);
+  assert.match(html,/>Research<.*\s+<h2>Coming soon<\/h2>/);
+  assert.doesNotMatch(html,/<(?:a|button|input|form|iframe|script)\b/i);
+  assert.equal(a.run('JSON.stringify(state)'),before);
+  assert.equal(api.writes.length,0);
+});
+
 test('Studio imports epoch metrics without copying raw training examples', async()=>{
   const a=await fake().start();
   const result=a.Studio.parse({version:'0.10',training:{lr:0.0004},rows:[{epoch:5,loss:2,accuracy:0.523,perplexity:7.4,privateText:'example question'}]})[0];

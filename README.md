@@ -1,4 +1,4 @@
-# Nietzsche OS 2.12.0
+# Nietzsche OS 2.12.1
 
 [Open Nietzsche OS on GitHub Pages](https://nietzscheproductions.github.io/Nietzsche-OS/)
 
@@ -11,12 +11,12 @@ Enter your email address and select **Send sign-in code**. Type the six digits f
 - **Runs** logs a planned, running, paused or evaluated experiment. Import a JSON evaluation and review the selected epoch before saving. The importer accepts a single object or a report containing rows or scores. Use fractions for accuracy, percentages for accuracy_percent, and JSON numbers for loss and perplexity. No prompts, raw reports or weights are uploaded by the importer. Checkpoint references and dataset IDs visible in the form are part of the saved record.
 - **Datasets** records source paths, versions and split notes. **Lab book** keeps observations tied to a project.
 - **Compare** shows changes from a baseline only for distinct runs with matching nonempty evaluation set and tokenizer IDs. Accuracy changes are percentage points. Confirm the scoring method and test examples yourself.
-- **Research** opens a tabbed browser. Choose **+** to open another tab, or use the star to bookmark the starting link. Minimize Research to keep pages open while working in Studio. The desktop records results manually or from JSON. It does not start training jobs.
+- **Research** stays in the Studio dock and shows **Coming soon**, like Nietzsche AI. Opening it leaves your workspace and bookmarks unchanged.
 - **Training Monitor** opens the existing private Nietzsche dashboard in a dedicated Studio window. [Open the monitor tool](https://nietzscheproductions.github.io/Nietzsche-OS/#monitor). The named Training Monitor tool opens its fixed private dashboard directly in a full Studio tab; other website addresses still require ordinary site permission. If ChatGPT sign-in is required, sign in separately using the explicit control, then reload the internal tab. It retains its separate ChatGPT authentication and Google Drive authorization; Nietzsche OS never receives telemetry or connector credentials. If embedded authentication is blocked, use **Open externally** to sign in and view the private dashboard.
 
 ### Browsing controls
 
-[Open the browser](https://nietzscheproductions.github.io/Nietzsche-OS/browser/) on its own or use **Studio → Research**. Try Python, PyTorch or Wikipedia. On narrow desktops, visiting a site expands Research. Restore the window with the square button. Tabs stay in memory while the browser is mounted. Closing Research, changing projects, leaving Studio, reloading or signing out ends those tabs.
+[Open the standalone browser](https://nietzscheproductions.github.io/Nietzsche-OS/browser/) to browse sites or access existing bookmarks. Choose **+** to open a tab or use the star to bookmark the starting link. Reloading or closing the browser ends those tabs.
 
 **Open once** allows a visit. **Always allow** remembers that exact scheme, hostname and port. Use **Sites → Forget** to ask again on the next visit. Approvals, bookmarks and search preferences stay in this browser profile and are shared by people using it. Avoid saving private links on a shared computer. Web search starts with Bing unless you have a saved preference. The start page also offers Wikipedia, Google and DuckDuckGo.
 

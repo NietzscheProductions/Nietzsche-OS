@@ -191,7 +191,7 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.12.0'}
+.brand:after{content:'V2.12.1'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -200,11 +200,15 @@ button.metric{color:inherit;text-align:left}
 .comingSoon svg{display:block;width:clamp(136px,20vw,192px);color:var(--gold2);margin-bottom:18px}
 .comingSoon p{margin:0;color:var(--gold2);font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase}
 .comingSoon h2{margin:10px 0 0;font-size:clamp(35px,5vw,56px);line-height:1.12;letter-spacing:-.045em;font-weight:700}
+#body-web.labBody{container-type:size}
+#body-web .comingSoon{min-height:100%;padding:0}
+#body-web .comingSoon svg{width:clamp(70px,min(42cqw,46cqh),170px);margin-bottom:clamp(8px,4cqh,18px)}
+#body-web .comingSoon h2{font-size:clamp(27px,8cqw,46px)}
 </style>
 <link rel="stylesheet" href="browser/policy.css">
 <link rel="stylesheet" href="studio.css?v=212">
 <script src="browser/policy.js?v=212"></script>
-<script src="studio.js?v=212"></script>
+<script src="studio.js?v=2121"></script>
 </head>
 <body>
 <section id="gate" aria-labelledby="gateTitle">
@@ -1116,8 +1120,8 @@ function selectNote(id){window.activeNoteId=id;notesPage()}function updateNote()
 function filesPage(){const current=window.currentFolder||'',folders=state.folders.filter(f=>(f.parent||'')===current),files=state.files.filter(f=>(f.folder||'')===current);content.innerHTML=header('WORKSPACE','Files','Organize text files and older file records by folder and project.','<div style="display:flex;gap:8px"><button class="secondary" onclick="newFolder()">+ Folder</button><button class="primary" onclick="newFile()">+ New File</button></div>')+`<div class="card"><div class="filetoolbar"><button class="secondary" onclick="goRootFolder()">Workspace</button>${current?`<button class="secondary" onclick="goParentFolder()">← Up</button><span class="chip">${esc(current)}</span>`:''}<span class="chip" style="margin-left:auto">${files.length} files · ${folders.length} folders</span></div>${folders.map(f=>`<div class="folderrow"><span>▰ ${esc(f.name)}</span><button class="iconbtn" onclick="openFolder('${f.id}')">Open</button></div>`).join('')||'<div style="padding:12px 16px;color:var(--muted)">No folders here.</div>'}<div class="folderrow" style="font-size:11px;color:var(--muted)">FILES</div><div class="filegrid">${files.map(f=>`<div class="fileitem" onclick="fileMenu('${f.id}')"><div class="fileicon">□</div><b>${esc(f.name)}</b><small>${esc(f.type)} · ${esc(f.size)}${f.project?' · '+esc(f.project):''}</small></div>`).join('')||'<div style="padding:12px;color:var(--muted)">No files here.</div>'}</div></div>`}
 function crm(){content.innerHTML=header('WORKSPACE','CRM','Contacts, prospects and clients.','<button class="primary" onclick="newContact()">+ Contact</button>')+`<div class="grid4"><div class="metric"><small>CONTACTS</small><strong>${state.contacts.length}</strong></div><div class="metric"><small>CLIENTS</small><strong>${state.contacts.filter(c=>c.status==='Client').length}</strong></div><div class="metric"><small>LEADS</small><strong>${state.contacts.filter(c=>c.status==='Lead').length}</strong></div><div class="metric"><small>PROSPECTS</small><strong>${state.contacts.filter(c=>c.status==='Prospect').length}</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>CONTACTS</h3></div><div class="body">${state.contacts.map(c=>`<div class="project"><div><b>${esc(c.name)}</b><div><span>${esc(c.company)} · ${esc(c.email)}</span></div></div><span class="chip">${esc(c.status)}</span></div>`).join('')}</div></div>`}function newContact(){const name=prompt('Name');if(!name?.trim())return;state.contacts.unshift({id:'c'+Date.now(),name:name.trim(),company:prompt('Company')||'',email:prompt('Email')||'',status:prompt('Status: Lead, Client, Prospect','Lead')||'Lead'});save();crm()}
 function analytics(){const done=state.tasks.filter(t=>t.done).length;content.innerHTML=header('SYSTEM','Analytics','Operational metrics from your workspace.','<button class="iconbtn" onclick="show(\'Dashboard\')">Back</button>')+`<div class="grid4"><div class="metric"><small>PROJECTS</small><strong>${state.projects.length}</strong></div><div class="metric"><small>OPEN TASKS</small><strong>${state.tasks.length-done}</strong></div><div class="metric"><small>COMPLETED</small><strong>${done}</strong></div><div class="metric"><small>AVG PROJECT</small><strong>${Math.round(state.projects.reduce((a,p)=>a+p.progress,0)/Math.max(1,state.projects.length))}%</strong></div></div><div class="card" style="margin-top:14px"><div class="cardhead"><h3>PROJECT PERFORMANCE</h3></div><div class="body">${state.projects.map(p=>`<div class="project"><div style="flex:1"><b>${esc(p.name)}</b><div class="bar"><i style="width:${p.progress}%"></i></div></div><span>${p.progress}%</span></div>`).join('')}</div></div>`}
-function comingSoon(){
-  content.innerHTML=`<section class="comingSoon" aria-labelledby="comingTitle">
+function comingSoon(target=content,label='Nietzsche AI'){
+  target.innerHTML=`<section class="comingSoon" aria-labelledby="comingTitle">
     <svg aria-hidden="true" viewBox="0 0 192 152" fill="none">
       <g stroke="currentColor" stroke-width=".9">
         <circle cx="96" cy="76" r="69" opacity=".15"/>
@@ -1130,7 +1134,7 @@ function comingSoon(){
         <path d="M141 110l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
       </g>
     </svg>
-    <p id="comingTitle">Nietzsche AI</p>
+    <p id="comingTitle">${esc(label)}</p>
     <h2>Coming soon</h2>
   </section>`;
 }
