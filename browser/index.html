@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; frame-src 'self' https:; connect-src https://api.github.com https://huggingface.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0b1524">
 <meta name="referrer" content="no-referrer">
-<title>Nietzsche Studio</title>
+<title>Nietzsche Browser</title>
 <link rel="icon" href="compass.svg">
-<link rel="stylesheet" href="browser.css">
-<link rel="stylesheet" href="policy.css">
-<script defer src="policy.js"></script>
-<script defer src="browser.js"></script>
+<link rel="stylesheet" href="browser.css?v=210">
+<link rel="stylesheet" href="policy.css?v=210">
+<script defer src="policy.js?v=210"></script>
+<script defer src="web.js?v=210"></script>
+<script defer src="browser.js?v=210"></script>
 </head>
 <body>
 <header id="chrome" hidden>
@@ -28,14 +29,16 @@
     <button id="library" title="Bookmarks (⇧⌘B)" aria-label="Bookmarks" data-icon="book"></button>
   </div>
 </header>
+<section id="views" hidden aria-label="Web pages"></section>
 <main id="page">
-  <nav><a id="workspace" href="https://nietzscheproductions.github.io/Nietzsche-OS/#studio" target="_blank" rel="noopener noreferrer"><span class="n">N</span> Open desktop</a>
+  <nav><a id="workspace" href="https://nietzscheproductions.github.io/Nietzsche-OS/#studio" ><span class="n">N</span> Open desktop</a>
   <div class="row"><button id="sites" aria-label="Allowed sites" title="Allowed sites" data-icon="lock"></button><button id="bookmarks" data-icon="book">Bookmarks</button></div></nav>
   <section id="start">
     <h1><img src="compass.svg" alt="">Nietzsche</h1>
     <form id="search"><span data-icon="search"></span><input type="text" id="query" placeholder="Search or enter a URL" aria-label="Search or enter a URL" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"><button type="submit" data-icon="forward" aria-label="Go" title="Go"></button></form>
     <div class="prefs"><label for="engine">Search with</label><select id="engine" aria-label="Search engine"><option value="google">Google</option><option value="duck">DuckDuckGo</option><option value="bing">Bing</option></select></div>
     <div id="favorites" aria-label="Favorites"></div>
+    <div id="resources" aria-label="Research tools" hidden></div>
   </section>
   <section id="manage" hidden>
     <div class="row"><h2>Bookmarks</h2><button class="pill" id="addLink" data-icon="plus">Add bookmark</button></div>
@@ -43,7 +46,7 @@
     <div id="list"></div>
   </section>
   <section id="errorPage" hidden><h2>This page couldn’t load</h2><p id="why"></p><button id="retry" class="pill">Try again</button></section>
-  <footer id="note">Links open in your browser’s tabs. Nietzsche checks the first site you open.</footer>
+  <footer id="note">New sites ask first. Some sites limit what you can open in a tab.</footer>
 </main>
 <dialog id="editor" aria-labelledby="edTitle"><form id="edit">
   <h2 id="edTitle">Add bookmark</h2>

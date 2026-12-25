@@ -100,3 +100,81 @@ dialog::backdrop{background:#050911ab}
 }
 @media(max-height:675px){#start{padding-bottom:32px}h1{margin-bottom:20px;font-size:50px}nav{padding-top:11px;padding-bottom:11px}.prefs{margin-bottom:14px}}
 nav a,.tile,#list a{cursor:pointer}.tile{width:99px}@media(max-width:665px){.tile{width:85px}#favorites{gap:7px}.tile span{font-size:12px}nav{gap:4px}nav .row{gap:0}nav button{padding:8px}}
+
+/* Shared tab strip for the web app and the Research window. */
+body.inWeb{display:flex;flex-direction:column}
+.inWeb #chrome{flex:none}
+.inWeb #page,#views{min-height:0;flex:1;height:auto}
+.inWeb #location,.inWeb #tabs,.catalog input{min-width:0}
+.inWeb #tabs{overscroll-behavior-x:contain}
+.inWeb #newTab{flex:none}
+.inWeb .tab{width:clamp(136px,19vw,205px);flex-shrink:0}
+.inWeb .tab button:first-child{padding:6px}
+.inWeb nav{min-height:56px;gap:5px}
+.inWeb nav .row{margin-left:auto}
+.inWeb nav button{background:#0d182999}
+.inWeb #page nav,.inWeb #start,.inWeb #manage,.inWeb footer{flex-shrink:0}
+.inWeb .tile b[data-app="Python"]{color:#f7da8c}
+.inWeb .tile b[data-app="PyTorch"]{color:#ffa688}
+.inWeb .tile b[data-app="Wikipedia"]{font:30px Georgia,serif}
+#resources{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:16px auto 0}
+#resources button{background:#102033d9;border:1px solid #6d84a350;color:#d4e2f2;font-size:13px;padding:8px 12px;border-radius:18px}
+#resources button:hover{border-color:#f6d394;color:#ffda91}
+.webPanel{height:100%;display:flex;flex-direction:column;background:#091421}
+.webSurface{border:none;display:block;flex:1;width:100%;min-height:0;background:#fff}
+.viewBar{display:flex;gap:12px;align-items:center;padding:3px 14px;font-size:12px;color:#a9bbd4;flex-wrap:wrap;background:#111d2c;border-bottom:1px solid var(--line)}
+.viewBar span{margin-right:auto}
+.viewBar button,.outLink{font-size:12px;padding:6px 8px;white-space:nowrap}
+.outLink{color:var(--gold);border-radius:7px;font-weight:550}
+.outLink:hover{background:#ffda9118}
+.helpArea{flex:1;overflow:auto;padding:clamp(12px,4vw,44px);background:#101e32 url(dusk.svg) center bottom/cover no-repeat}
+.viewCard{max-width:585px;margin:4vh auto 0;padding:clamp(17px,4vw,34px);border-radius:19px;background:#0e1b2bf7;border:1px solid #33465e;overflow-wrap:anywhere;box-shadow:0 18px 46px #03091242}
+.viewCard strong{display:block;font-size:10.5px;color:var(--gold);letter-spacing:.14em;margin-bottom:12px}
+.viewCard h2{font-size:clamp(21px,4vw,29px);font-weight:580;letter-spacing:-.03em}
+.viewCard p{margin:10px 0 16px}
+.viewActions,.catalog{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.viewActions button,.viewActions .outLink{padding:9px 13px;background:#1b2c43;border:1px solid #42516a;border-radius:10px;font-size:13px}
+.viewActions .outLink:hover,.viewActions button:not(.pill):hover{background:#31445f}
+.viewActions button.pill{background:var(--gold)}
+.catalog{padding-top:20px;margin-top:23px;border-top:1px solid var(--line)}
+.catalog input{padding:10px;border:1px solid #42516a;border-radius:10px;min-width:min(168px,100%);font-size:14px;background:#07121f}
+.catalog input:focus{outline:2px solid var(--gold)}
+.catalog+p{margin:10px 0 0;font-size:13px}
+.matches article{border-top:1px solid var(--line);padding-top:15px;margin-top:15px}
+.matches article p{font-size:13px;margin:6px 0}
+.matches article small{color:#c9ddf3}
+.matches article .outLink{display:inline-block;margin-left:12px}
+@media(max-width:730px){.viewBar span{display:none}.viewBar button{margin-right:auto}}
+@media(max-width:660px){
+ .inWeb #chrome{height:90px}
+ .inWeb .strip{padding:3px 5px 0;height:40px}
+ .inWeb .toolbar{padding:6px;gap:2px;height:50px}
+ .inWeb #location{gap:3px;margin:0 2px;padding:0 2px 0 8px}
+ .inWeb .toolbar button{padding:6px}
+ .inWeb #security,.inWeb #home{display:none}
+ .inWeb #start{padding:8px 0 24px;width:91%}
+ .inWeb #start h1{font-size:clamp(33px,10vw,50px);margin-bottom:20px}
+ .inWeb .tile{width:72px}
+ .inWeb #favorites{gap:4px}
+ .inWeb .tile b{width:45px;height:45px;border-radius:15px}
+ .inWeb .prefs{margin:10px 0 15px}
+ .inWeb nav .row{gap:7px}
+ .inWeb #resources{margin-top:11px}
+ .inWeb #resources button{font-size:12px;padding:6px 9px}
+ .inWeb footer{padding:12px 16px}
+ .viewBar{gap:3px;padding:3px 7px}
+ .viewBar span{display:none}
+ .viewBar button{margin-right:auto}
+ .viewCard{margin:0 auto}
+ .inWeb #address{font-size:14px}
+}
+@media(max-width:382px){
+ .inWeb #favorites .tile{width:64px}
+ .inWeb .toolbar button{padding:4px}
+ .inWeb #location{height:35px}
+ .inWeb #search{padding-left:11px;height:47px}
+ .inWeb #search span,.inWeb #workspace .n{display:none}
+ .inWeb nav{padding:9px}
+ .inWeb .tile span{font-size:11px}
+ .inWeb #query{font-size:14px}
+}

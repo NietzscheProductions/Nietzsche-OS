@@ -59,3 +59,8 @@
 @container(max-width:420px){.lab .runItem{grid-template-columns:repeat(3,1fr)}.runItem>span:first-child{grid-column:1/-1}.labGrid{grid-template-columns:1fr}.lab .importBtn,.lab .labRow button{font-size:12px;padding:8px}}
 @media(max-width:955px){.lab{padding:0 10px}.labTop strong{font-size:15px}.labDock button,.labDock button:hover{padding:6px 10px}}
 @media(max-width:710px){.lab{height:calc(100dvh - 60px);min-height:480px}.labTop strong,.labTop div:last-child button:first-child,.labHandle{display:none}.labTop div:first-child{flex:1}.labWin{width:100%!important;height:100%!important;inset:0!important}.labWin header{cursor:auto}.labDock{width:100%;padding:4px;gap:0}.labDock button,.labDock button:hover{padding:7px 2px;flex:1;min-width:0;font-size:10.5px}.labBody{padding:13px}}
+
+.labBody.tabbedResearch{padding:0;overflow:hidden;display:flex}
+#researchBrowser{border:0;width:100%;height:100%;display:block;background:#0b1524}
+.labArea.dragging iframe{pointer-events:none}
+#lab-web:has(.tabbedResearch) .labHandle{background-color:#192638;border-radius:5px;bottom:0;right:0}

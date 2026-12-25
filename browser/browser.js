@@ -4,6 +4,12 @@
   const host = location.protocol === 'file:' && window.webkit?.messageHandlers?.nietzsche;
   const send = (op, id, value) => { if(host)host.postMessage({op,id:id||0,value:value||''}); };
   const engines = new Map([['google','https://www.google.com/search?q='],['duck','https://duckduckgo.com/?q='],['bing','https://www.bing.com/search?q=']]);
+  const web = !host && !Sites.native;
+  if(web){
+    engines.set('wiki','https://en.wikipedia.org/w/index.php?search=');
+    $('engine').add(new Option('Wikipedia','wiki'));
+    $('engine').value='bing';
+  }
   const paths = {
     search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
     back:'M20 12H4m7-7-7 7 7 7',forward:'M4 12h16m-7-7 7 7-7 7',
@@ -25,7 +31,11 @@
   const node=(tag,txt,cls)=>{const el=document.createElement(tag);el.textContent=txt||'';if(cls)el.className=cls;return el};
   const storage='nietzsche.browser.start.v1';
   let books=[],editing=-1,serial=0,current,tabs=[],closed=[],timer,editingAddress=false;
-  const defaults=[{name:'Colab',url:'https://colab.research.google.com/'},{name:'GitHub',url:'https://github.com/'},{name:'Hugging Face',url:'https://huggingface.co/'},{name:'Kaggle',url:'https://www.kaggle.com/'}];
+  const defaults=web ? [
+    {name:'Python',url:'https://docs.python.org/3/'},
+    {name:'PyTorch',url:'https://docs.pytorch.org/docs/stable/'},
+    {name:'Wikipedia',url:'https://en.wikipedia.org/wiki/Machine_learning'}
+  ] : [{name:'Colab',url:'https://colab.research.google.com/'},{name:'GitHub',url:'https://github.com/'},{name:'Hugging Face',url:'https://huggingface.co/'},{name:'Kaggle',url:'https://www.kaggle.com/'}];
   $('sites').onclick=()=>host?send('sites'):Sites.settings();
   const warn=msg=>{clearTimeout(timer);$('toast').textContent=msg;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,4200)};
   const readyUrl=raw=>{
@@ -63,6 +73,17 @@
   function navigate(raw,asNew=false){
     const url=resolve(raw,true);
     if(!url){if(host&&current?.url)send('notice',0,'Use a valid web address without a username or password.');else warn('Enter a search or an HTTP or HTTPS web address.');return}
+    if(web){
+      const originTab=current;
+      Sites.go(url,href=>{
+        if(!tabs.includes(originTab))return;
+        if(asNew||originTab.kind==='books')newTab();
+        else selectTab(originTab);
+        WebViews.visit(current,href);
+        render();
+      });
+      return;
+    }
     if(!host){Sites.go(url);return}
     if(asNew||current.kind==='books')return newTab(url);
     current.url=url;current.title='';current.error='';current.loading=true;
@@ -75,14 +96,30 @@
     if(!host)el.removeAttribute('href');
     el.tabIndex=0;el.setAttribute('role','link');el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.click()}};
   }
-  const studioURL=$('workspace').href;anchor($('workspace'),studioURL);
+  const studioURL=$('workspace').href;
+  if(!web)anchor($('workspace'),studioURL);
+  else{
+    if(window!==window.top)$('workspace').hidden=true;
+    const resources=$('resources');
+    resources.hidden=false;
+    for(const [label,domain] of [['GitHub','github.com'],['Hugging Face','huggingface.co'],['Colab','colab.research.google.com'],['Kaggle','www.kaggle.com'],['arXiv','arxiv.org']]){
+      const b=node('button',label);b.dataset.link='https://'+domain+'/';
+      b.onclick=e=>navigate(b.dataset.link,e.metaKey||e.ctrlKey||e.shiftKey);
+      resources.append(b);
+    }
+    WebViews.init(navigate);
+  }
   $('search').onsubmit=e=>{e.preventDefault();navigate($('query').value)};
   function drawBooks(){
     $('favorites').replaceChildren();$('list').replaceChildren();
     const links=[...books,...defaults.filter(b=>!books.some(a=>a.url===b.url))].slice(0,5);
     for(const b of links){
       const a=node('a',null,'tile'), tile=node('b',b.name.charAt(0).toUpperCase());
-      if(defaults.includes(b))tile.dataset.app=tile.textContent;
+      if(defaults.includes(b)){
+        tile.dataset.app=b.name;
+        if(web&&b.name==='Python')tile.textContent='Py';
+        if(web&&b.name==='PyTorch')tile.textContent='PT';
+      }
       a.title=b.name;anchor(a,b.url);a.append(tile,node('span',b.name));$('favorites').append(a);
     }
     const add=node('button',null,'tile add'),plus=node('b');
@@ -104,7 +141,7 @@
     if(host)send('display',0);$('editor').showModal();
     (b.url?$('name'):$('link')).focus();
   }
-  $('editor').onclose=()=>{drawBooks();if(host)render()};
+  $('editor').onclose=()=>{drawBooks();if(host||web)render()};
   $('cancel').onclick=()=>$('editor').close();
   $('edit').onsubmit=e=>{
     e.preventDefault();
@@ -124,7 +161,7 @@
   $('addLink').onclick=()=>editor();$('filter').oninput=drawBooks;
   $('local').textContent=host?'Saved on this Mac. The first five appear on the start page.':'Saved in this browser. The first five appear on the start page.';
   function library(){
-    if(host){
+    if(host||web){
       const tab=tabs.find(t=>t.kind==='books');
       if(tab)selectTab(tab);else newTab('','books');
     }else{
@@ -137,9 +174,16 @@
   if(!host){
     try{read(localStorage.getItem(storage)||'{}')}catch{read('{}');warn('Bookmarks are temporary in this session.')}
     window.addEventListener('storage',e=>{if(e.key===storage)read(e.newValue||'{}')});
-    return;
+    if(!web)return;
   }
-  document.body.classList.add('native');$('chrome').hidden=false;$('note').hidden=true;
+  document.body.classList.add(web?'inWeb':'native');$('chrome').hidden=false;$('note').hidden=!web;
+  if(web){
+    for(const el of document.querySelectorAll('#chrome [title]'))el.title=el.title.replace(/ \(.*⌘.*\)/,'');
+    $('address').setAttribute('aria-label','Search or enter a starting address');
+    $('address').placeholder='Search or enter URL';
+    $('back').title='Previous address opened in Nietzsche';
+    $('forward').title='Next address opened in Nietzsche';
+  }
   const tabName=t=>t.kind==='books'?'Bookmarks':t.title||(t.url?new URL(t.url).hostname:'New Tab');
   function selectTab(t){
     if(!t)return;
@@ -150,11 +194,12 @@
     const t={id:++serial,url:'',kind};
     tabs.push(t);selectTab(t);
     if(url)navigate(url);else if(kind==='books'){$('filter').value='';drawBooks();$('filter').focus()}
-    else focusAddress();
+    else if(host||serial>1)focusAddress();
   }
   function closeTab(t){
     const i=tabs.indexOf(t);if(i<0)return;
-    if(t.url){closed.push(t.url);if(closed.length>12)closed.shift()}
+    if(host&&t.url){closed.push(t.url);if(closed.length>12)closed.shift()}
+    if(web)WebViews.dispose(t);
     tabs.splice(i,1);send('close',t.id);
     if(!tabs.length)newTab();else if(t===current)selectTab(tabs[Math.min(i,tabs.length-1)]);else render();
   }
@@ -176,22 +221,23 @@
   function render(){
     if(!current)return;
     drawTabs();
-    const t=current,internal=t.kind==='books',web=!!(t.url&&!t.error);
+    const t=current,internal=t.kind==='books',showSite=!!(t.url&&!t.error);
     $('start').hidden=!!t.url||internal;$('manage').hidden=!internal;$('errorPage').hidden=!t.error;
-    $('why').textContent=t.error||'';$('page').hidden=web;
+    $('why').textContent=t.error||'';$('page').hidden=showSite;
+    if(web)WebViews.show(t);
     $('back').disabled=!t.back;$('forward').disabled=!t.forward;$('reload').disabled=!t.url;
-    $('reload').title=t.loading?'Stop':'Reload (⌘R)';$('reload').setAttribute('aria-label',t.loading?'Stop':'Reload');
+    $('reload').title=web?'Reload starting address':t.loading?'Stop':'Reload (⌘R)';$('reload').setAttribute('aria-label',t.loading?'Stop':'Reload');
     icon($('reload'),t.loading?'close':'reload');
     const saved=books.some(b=>b.url===t.url);
-    $('star').disabled=!web;$('star').classList.toggle('saved',saved);
-    $('star').title=(saved?'Edit bookmark':'Bookmark this page')+' (⌘D)';
+    $('star').disabled=!showSite;$('star').classList.toggle('saved',saved);
+    $('star').title=(saved?'Edit bookmark':'Bookmark this page')+(web?' · starting address':' (⌘D)');
     $('star').setAttribute('aria-label',saved?'Edit bookmark':'Bookmark this page');
     const http=t.url.startsWith('http:');
     $('security').classList.toggle('http',http);
     $('security').title=http?'Unencrypted HTTP':t.url?'Web address':'Search or enter an address';
     icon($('security'),t.url?'globe':'search');
     if(!editingAddress)$('address').value=t.url;
-    const show=web&&!$('editor').open;
+    const show=showSite&&!$('editor').open;
     send('display',show?t.id:0);
   }
   function focusAddress(){send('focus');$('address').focus();$('address').select()}
@@ -204,10 +250,29 @@
   $('home').onclick=()=>{if(current.url||current.kind==='books')newTab();else focusAddress()};
   $('star').onclick=()=>{if(!current.url||current.error)return;editor(books.findIndex(b=>b.url===current.url),{name:tabName(current),url:current.url})};
   for(const cmd of ['back','forward','reload'])$(cmd).onclick=()=>{
+    if(web){
+      const t=current, at=t.at+({back:-1,forward:1,reload:0})[cmd], url=t.history?.[at];
+      if(!url)return;
+      const move=href=>{if(current===t){WebViews.visit(t,href,at);render()}};
+      if(cmd==='reload')move(url);else Sites.go(url,move);
+      return;
+    }
     if(cmd==='reload'&&current.error)return navigate(current.url);
     send(cmd==='reload'&&current.loading?'stop':cmd,current.id);
   };
   $('retry').onclick=()=>navigate(current.url);
+  if(web){
+    $('tabs').onkeydown=e=>{
+      const i=tabs.findIndex(t=>t.el.firstChild===e.target);
+      if(i<0||!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+      e.preventDefault();
+      const offset=e.key==='ArrowRight'?1:-1;
+      const dest=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+offset+tabs.length)%tabs.length;
+      selectTab(tabs[dest]);current.el.firstChild.focus();
+    };
+    newTab();
+    return;
+  }
   window.nativeEvent=(event)=>{
     const {op,id,value}=event;
     if(op==='init'){read(value||'{}');newTab(studioURL);return}

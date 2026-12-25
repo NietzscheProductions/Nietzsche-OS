@@ -1,5 +1,5 @@
 'use strict';
-/* In a normal browser this handles outbound launches only. On macOS
+/* Check explicit navigations before creating a web view. On macOS
    WKNavigationDelegate also checks site changes inside web tabs. */
 window.Sites=(()=>{
   const key='nietzsche.siteApprovals.v1';
@@ -32,14 +32,14 @@ window.Sites=(()=>{
     const first=u.origin===own && (u.pathname==='/Nietzsche-OS/'||u.pathname==='/Nietzsche-OS/browser/');
     if(native||first||read().includes(u.origin)){open(u.href);return true}
     const d=box('Open this site?',u.origin);
-    d.append(el('small',(u.protocol==='http:'?'This connection uses unencrypted HTTP. ':'')+'Allowing this site remembers the exact origin in this browser. Other sites and subdomains will still ask.'));
+    d.append(el('small',(u.protocol==='http:'?'This connection uses unencrypted HTTP. ':'')+'Open once lets you visit this site now. Always allow remembers this exact site and port in this browser.'));
     const row=el('div','');
     row.append(btn('Cancel',()=>d.close()),btn('Open once',()=>{d.close();open(u.href)}),
       btn('Always allow',()=>{if(!save([...read(),u.origin])){d.querySelector('small').textContent='Storage unavailable. Choose Open once instead.';return}d.close();open(u.href)}));
     d.append(row);d.showModal();return true;
   }
   function settings(){
-    const d=box('Allowed sites',native?'Use the Sites menu in Nietzsche to review or revoke site access.':'Approvals apply to links launched from Nietzsche in this browser. Other tabs and later navigation are managed by your browser.');
+    const d=box('Allowed sites',native?'Use the Sites menu in Nietzsche to review or revoke site access.':'Approvals apply to new visits from Nietzsche in this browser. Forget asks again next time. Close an existing tab to end its visit.');
     function refresh(){
       d.querySelectorAll('section').forEach(e=>e.remove());
       const items=read();

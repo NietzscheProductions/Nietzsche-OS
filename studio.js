@@ -111,13 +111,13 @@ window.Studio=(()=>{
   function drag(ev,k,resize){
     const el=get('lab-'+k);
     if(ev.button!==0||ev.target.closest('button')||el.classList.contains('full')||get('labArea').clientWidth<665)return;
-    ev.preventDefault();cancelDrag?.();
+    ev.preventDefault();cancelDrag?.();get('labArea').classList.add('dragging');
     const {offsetLeft:x,offsetTop:y,offsetWidth:w,offsetHeight:h}=el;
     const move=e=>{
       const dx=e.clientX-ev.clientX,dy=e.clientY-ev.clientY;
       if(resize)size(k,w+dx,h+dy,x,y);else size(k,w,h,x+dx,y+dy);
     };
-    cancelDrag=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',cancelDrag);window.removeEventListener('pointercancel',cancelDrag);cancelDrag=null};
+    cancelDrag=()=>{get('labArea')?.classList.remove('dragging');window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',cancelDrag);window.removeEventListener('pointercancel',cancelDrag);cancelDrag=null};
     window.addEventListener('pointermove',move);window.addEventListener('pointerup',cancelDrag);window.addEventListener('pointercancel',cancelDrag);
   }
   function mount(k){
@@ -219,8 +219,26 @@ window.Studio=(()=>{
       });
   }
   function research(el){
+    if(!window.Sites){el.textContent='Site controls unavailable. Reload and try again.';return}
+    if(!Sites.native){
+      const frame=document.createElement('iframe');
+      frame.title='Nietzsche research browser';
+      frame.id='researchBrowser';
+      frame.src='browser/?studio=1&v=210';
+      // Keep this frame mounted while using the dock or minimizing Research.
+      // The same-origin browser UI creates a separate sandbox for each site.
+      frame.onVisit=()=>{
+        if(!visible()||!frame.isConnected)return;
+        focus('web');
+        if(frame.clientWidth<600)get('lab-web').classList.add('full');
+      };
+      frame.onfocus=()=>{if(visible()&&frame.isConnected)focus('web')};
+      el.classList.add('tabbedResearch');
+      el.replaceChildren(frame);
+      return;
+    }
     const tools=[['Colab','colab.research.google.com'],['Hugging Face','huggingface.co'],['Kaggle','www.kaggle.com'],['GitHub','github.com'],['arXiv','arxiv.org']];
-    el.innerHTML=`<form id="labSearch"><input id="researchUrl" aria-label="Research URL or search" placeholder="Search or enter a URL" required><button class="gold">Go</button></form><p>Open tools in a new tab</p><div class="labLinks">${tools.map(([title,host])=>`<button data-link="https://${host}/">${title} ↗︎</button>`).join('')}</div><p>New sites ask first. In Safari or Chrome, later navigation is controlled by that browser.</p><button id="visitStart">Bookmarks & search ↗︎</button>`;
+    el.innerHTML=`<form id="labSearch"><input id="researchUrl" aria-label="Research URL or search" placeholder="Search or enter a URL" required><button class="gold">Go</button></form><p>Open tools in a Nietzsche tab</p><div class="labLinks">${tools.map(([title,host])=>`<button data-link="https://${host}/">${title} ↗︎</button>`).join('')}</div><p>Nietzsche asks before opening new sites.</p><button id="visitStart">Bookmarks & search ↗︎</button>`;
     const launch=url=>{
       if(!visible())return;
       if(!window.Sites)return notify('Site controls unavailable','Reload and try again.');
