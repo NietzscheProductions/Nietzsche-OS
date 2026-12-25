@@ -1,124 +1,99 @@
 'use strict';
-// The native page receives only projected JSON from the authenticated private
-// monitor. The first-party connection window is an explicit fallback for
-// browsers that isolate or block third-party iframe sign-in cookies.
+// Native transport: no iframe, popup, or third-party sign-in. The existing
+// Nietzsche OS session authorizes an encrypted read of the private mirror.
 window.MonitorPage=(()=>{
- const monitor='https://nietzsche-training-monitor.usa-groups-9315.chatgpt.site/';
- const origin=new URL(monitor).origin;
+ const endpoint='https://sfo.cloud.appwrite.io/v1/functions/read_monitor/executions';
+ const project='6b2eadf700176acc655c';
+ const PUBLIC_KEY='MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7h+GRVxcaUunHqulN4s5IBky4ynCu0r9+mJjrsefD6f6XL/ZrOTyFfTKZ4wjCCVgBi5W9/jZhZI0hUL+9c6etIyVlAQtY6XqzMyTHysrAjfsgVCb7jLUQRlgAav//l91ySQsMk9eYlgP4OtmVQ0nhNU6TinMh7xdNV56O5kMhHhLDATbJJfFhKHoViXMzDpYJXU4oqybreeixpOszHJ4NZ53ftu0CDKM/YymkiN3pMdlJjokbM5g4FRNP91Z70M0QUM22PINuoUn7lcpdu5SsSSD5yV4Oizk2bKjHV2VSLtnkmiO6KMFawGSxFMtQnyzFO8YaeGUZCuVjE3C0Hmg4wIDAQAB';
  const allowed=new Set(['/api/snapshot','/api/live','/api/history']);
  let mounted=null;
  const response=(ok,status,data)=>({ok,status,json:async()=>data});
- const authError=()=>response(false,401,{status:'reauthentication_required',message:'Sign in to the private monitor. If the browser blocks embedded sign-in, use Connect data window.',connect:true});
- const unavailable=(message='Private data connection unavailable. Retrying automatically; you can also select Refresh.')=>response(false,502,{status:'connection_unavailable',message,needsWindow:true});
- function transport(area,status){
-  let frame=null,popup=null,port=null,mode='frame',state='connecting',closed=false,sequence=0,retries=0,retryAt=0,lastIssue='';
-  const waiting=new Set(),pending=new Map(),nonce=crypto.randomUUID();
-  const setStatus=text=>{if(status)status.textContent=text};
-  const popupWaiting=()=>unavailable('Private connection window is waiting. Sign in if necessary, then return to Nietzsche OS. If it did not pair, choose Connect data window again.');
-  function wakeWaiters(next){for(const w of waiting){clearTimeout(w.timer);w.resolve(next)}waiting.clear()}
-  function finishPending(result){for(const [id,p] of pending){clearTimeout(p.timer);p.resolve(result);pending.delete(id)}}
-  function settle(next){
-   state=next;
-   if(next==='ready'){retries=0;retryAt=0;lastIssue='';setStatus(mode==='popup'?'First-party data connection ready':'Private data connection authenticated')}
-   if(next==='auth'){setStatus('ChatGPT sign-in required.');finishPending(authError())}
-   wakeWaiters(next);
+ const authError=()=>response(false,401,{status:'reauthentication_required',message:'Sign in to Nietzsche OS with your verified owner account, then select Refresh.',connect:true});
+ const unavailable=(message='Private data connection interrupted. Retrying automatically.')=>response(false,502,{status:'connection_unavailable',message});
+ const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ function encode(bytes){let s='';const b=new Uint8Array(bytes);for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)}
+ function transport(owner,onAuth){
+  let closed=false,blocked=false,jwt=null,jwtAt=0,jwtPending=null,pub=null,latestRevision='',cached=null,syncPending=null,retries=0,retryAt=0;
+  const aborters=new Set();
+  const alive=()=>!closed&&owner&&session===owner&&!!cloud?.user;
+  function deny(){blocked=true;jwt=null;cached=null;latestRevision='';onAuth?.();return authError()}
+  async function credential(){
+   if(!alive())throw Error('No OS session');
+   if(jwt&&Date.now()-jwtAt<8*60*1000)return jwt;
+   if(!jwtPending)jwtPending=owner.remote.account.createJWT().then(r=>{
+    if(!alive()||typeof r?.jwt!=='string')throw Error('No session proof');
+    jwt=r.jwt;jwtAt=Date.now();return jwt;
+   }).finally(()=>{jwtPending=null});
+   return jwtPending;
   }
-  function detach(closeWindow=true){
-   if(frame){frame.remove();frame=null}
-   if(port){port.close();port=null}
-   if(popup){if(closeWindow)try{if(!popup.closed)popup.close()}catch{}popup=null}
-   wakeWaiters('closed');finishPending(unavailable());
+  async function call(payload){
+   if(!alive()||blocked)return authError();
+   if(Date.now()<retryAt)return unavailable();
+   let token;try{token=await credential()}catch{return deny()}
+   if(!alive())return authError();
+   const controller=new AbortController();aborters.add(controller);const timer=setTimeout(()=>controller.abort(),22000);
+   try{
+    if(!pub)pub=await crypto.subtle.importKey('spki',decode(PUBLIC_KEY),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+    const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const wrapped=await crypto.subtle.encrypt({name:'RSA-OAEP'},pub,await crypto.subtle.exportKey('raw',key));
+    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify({...payload,jwt:token})));
+    if(!alive())return authError();
+    const request=await fetch(endpoint,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json','X-Appwrite-Project':project},signal:controller.signal,body:JSON.stringify({body:JSON.stringify({v:1,wrappedKey:encode(wrapped),iv:encode(iv),body:encode(encrypted)}),async:false,path:'/',method:'POST',headers:{origin:location.origin,'content-type':'application/json'}})});
+    if(!request.ok)throw Error('Private API unavailable');
+    const raw=await request.json();if(raw.status!=='completed'||raw.responseStatusCode!==200||typeof raw.responseBody!=='string'||raw.responseBody.length>3700000)throw Error('Invalid private execution');
+    const env=JSON.parse(raw.responseBody);if(env.v!==1||typeof env.iv!=='string'||typeof env.body!=='string')throw Error('Invalid encrypted response');
+    const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(env.iv)},key,decode(env.body));
+    const result=JSON.parse(new TextDecoder().decode(clear));
+    if(!alive())return authError();
+    if(!result||typeof result.ok!=='boolean'||!Number.isInteger(result.status)||typeof result.data?.status!=='string')throw Error('Invalid private response');
+    retries=0;retryAt=0;
+    if(result.status===401||result.data.connect===true)return deny();
+    return response(result.ok,result.status,result.data);
+   }catch{if(!alive())return authError();retries++;retryAt=Date.now()+Math.min(30000,5000*2**Math.min(3,retries-1));return unavailable()}
+   finally{clearTimeout(timer);aborters.delete(controller)}
   }
-  function retryLater(){
-   if(closed)return;
-   if(mode==='popup'&&popup&&!popup.closed){
-    // Do not close a user-facing sign-in window during authentication.
-    state='connecting';setStatus('Waiting for the private connection window…');wakeWaiters('timeout');finishPending(popupWaiting());try{if(port)port.postMessage({type:'nietzsche-monitor-hello'});else popup.postMessage({type:'nietzsche-monitor-hello'},origin)}catch{}return;
+  function cacheMaxAge(result){
+   const h=result?.live?.heartbeat,age=Date.now()-Date.parse(h?.updated_at||'');
+   const active=h&&['training','evaluating','saving'].includes(h.status)&&Number.isFinite(age)&&age>=-5000&&age<=22000;
+   return active?4200:14000; // 5-second chart polling when live, 15-second back-end polling while idle/stale.
+  }
+  async function sync(revision,force=false){
+   if(blocked||!alive())return authError();
+   const usable=cached&&!force&&Date.now()-cached.at<cacheMaxAge(cached.data)&&(!cached.data.snapshot?.unchanged||revision===cached.data.snapshot.revision);
+   if(usable)return response(true,200,cached.data);
+   if(!syncPending){
+    syncPending=(async()=>{const r=await call({kind:'sync',revision});if(r.ok){const data=await r.json();if(alive())cached={data,at:Date.now()}}return r})().finally(()=>{syncPending=null});
    }
-   detach();mode='frame';state='retry';retries++;retryAt=Date.now()+Math.min(30000,5000*2**Math.min(3,retries-1));
-   setStatus('Connection interrupted; retrying automatically.');
-  }
-  function receive(m){
-   if(!m||typeof m!=='object')return;
-   if(m.type==='openai-sites-login-required'){settle('auth');return}
-   if(m.type==='nietzsche-monitor-ready'&&m.protocol===1){settle('ready');return}
-   if(m.type!=='nietzsche-monitor-result'||typeof m.id!=='string')return;
-   const p=pending.get(m.id);if(!p)return;
-   if(!m.data||typeof m.data!=='object'||typeof m.data.status!=='string'||typeof m.ok!=='boolean'||!Number.isInteger(m.status))return;
-   pending.delete(m.id);clearTimeout(p.timer);p.resolve(response(m.ok,m.status,m.data));
-   if(m.status===401||m.data.connect===true)settle('auth');
-  }
-  function listener(event){
-   if(closed||event.origin!==origin||!event.data||typeof event.data!=='object')return;
-   if(mode==='frame'&&frame&&event.source===frame.contentWindow){receive(event.data);return}
-   if(mode==='popup'&&popup&&event.source===popup&&event.data.type==='nietzsche-monitor-ready'&&event.data.protocol===1&&event.data.pairSupported===true&&!port){
-    const channel=new MessageChannel(),bound=channel.port1;port=bound;
-    bound.onmessage=e=>{if(!closed&&mode==='popup'&&port===bound)receive(e.data)};bound.start?.();
-    try{popup.postMessage({type:'nietzsche-monitor-pair'},origin,[channel.port2])}
-    catch{bound.close();port=null;retryLater()}
-   }
-  }
-  window.addEventListener('message',listener);
-  function reconnect(){
-   if(closed)return;
-   detach();mode='frame';state='connecting';lastIssue='';setStatus('Connecting to private data…');
-   frame=document.createElement('iframe');frame.hidden=true;frame.tabIndex=-1;frame.title='Private monitor data connection';
-   frame.setAttribute('aria-hidden','true');frame.setAttribute('sandbox','allow-scripts allow-same-origin');
-   frame.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; payment 'none'");
-   frame.referrerPolicy='no-referrer';frame.loading='eager';
-   const current=frame;current.onload=()=>{if(!closed&&frame===current&&current.contentWindow)current.contentWindow.postMessage({type:'nietzsche-monitor-hello'},origin)};
-   current.src=monitor+'native-bridge';area.append(current);
-  }
-  function connectWindow(){
-   if(closed)return;
-   detach();mode='popup';state='connecting';lastIssue='';setStatus('Opening private data connection window…');
-   // Only invoked by a visitor click. No automatic popups, no credentials in the URL.
-   try{popup=window.open(monitor+'native-bridge','nietzsche-monitor-'+nonce,'popup,width=560,height=260')}catch{}
-   if(!popup){mode='frame';state='retry';retryAt=Date.now()+5000;lastIssue='The connection window was blocked. Allow popups for Nietzsche OS or select Refresh.';setStatus(lastIssue);return}
-   try{popup.postMessage({type:'nietzsche-monitor-hello'},origin)}catch{}
-  }
-  function readiness(){
-   if(closed)return Promise.resolve('closed');
-   if(mode==='popup'&&popup?.closed){detach(false);mode='frame';state='retry';retryAt=0}
-   if(state==='retry'&&Date.now()>=retryAt)reconnect();
-   if(state!=='connecting')return Promise.resolve(state);
-   return new Promise(resolve=>{
-    const w={resolve,timer:0};w.timer=setTimeout(()=>{
-     waiting.delete(w);resolve('timeout');
-     if(state==='connecting'&&mode==='frame')retryLater();
-    },12000);waiting.add(w)
-   });
+   const r=await syncPending;
+   // A simultaneous live poll may have requested an unchanged snapshot; a
+   // consumer without that revision must obtain the actual saved data instead.
+   if(r.ok){const d=await r.json();if(d.snapshot?.unchanged&&revision!==d.snapshot.revision&&revision==='')return call({kind:'sync',revision:''})}
+   return r;
   }
   async function request(path,options={}){
-   if(!allowed.has(path))return unavailable();
-   const ready=await readiness();if(ready==='auth')return authError();if(ready!=='ready'||closed)return mode==='popup'?popupWaiting():unavailable(lastIssue||undefined);
-   let body={};try{body=options.body?JSON.parse(options.body):{}}catch{return unavailable()}
-   const id=nonce+'-'+(++sequence),revision=options.headers?.['X-Snapshot-Revision'];
-   return new Promise(resolve=>{
-    const timer=setTimeout(()=>{pending.delete(id);resolve(unavailable());retryLater()},32000);
-    pending.set(id,{resolve,timer});
-    const message={type:'nietzsche-monitor-request',id,path,body,revision};
-    try{if(mode==='popup'&&port)port.postMessage(message);else if(mode==='frame'&&frame?.contentWindow)frame.contentWindow.postMessage(message,origin);else throw Error('missing transport')}
-    catch{clearTimeout(timer);pending.delete(id);resolve(unavailable());retryLater()}
-   });
+   if(!allowed.has(path))return unavailable('Invalid monitor request.');
+   if(blocked||!alive())return authError();
+   if(path==='/api/history'){let body;try{body=JSON.parse(options.body||'{}')}catch{return unavailable('Invalid history selection.')}return call({kind:'history',version:body.version,ends:body.ends})}
+   const revision=options.headers?.['X-Snapshot-Revision']||latestRevision||'';
+   const r=await sync(revision);if(!r.ok)return r;
+   const data=await r.json(),result=path==='/api/live'?data.live:data.snapshot;
+   if(!result||typeof result.status!=='string')return unavailable();
+   if(path==='/api/snapshot'&&result.status==='success'&&!result.unchanged&&typeof result.revision==='string')latestRevision=result.revision;
+   return response(result.status==='success',result.status==='success'?200:502,result);
   }
-  function reconnectIfNeeded(){
-   if(closed)return;
-   if(mode==='popup'&&popup&&!popup.closed&&state==='connecting'){try{if(port)port.postMessage({type:'nietzsche-monitor-hello'});else popup.postMessage({type:'nietzsche-monitor-hello'},origin)}catch{}return;}
-   if(state!=='ready'||(mode==='popup'&&(!popup||popup.closed)))reconnect()
-  }
-  function close(){closed=true;detach();window.removeEventListener('message',listener)}
-  reconnect();return {request,reconnect,reconnectIfNeeded,connectWindow,close};
+  function reconnect(){if(!alive())return;blocked=false;retryAt=0;retries=0;cached=null;if(!jwt||Date.now()-jwtAt>=8*60*1000)jwt=null}
+  function close(){closed=true;for(const c of aborters)c.abort();aborters.clear();jwt=null;cached=null;latestRevision='';pub=null;blocked=true}
+  return {request,reconnect,close};
  }
  function unmount(){if(mounted){mounted.dispose();mounted=null}}
- function mount(area,status,signIn,reload){
-  unmount();if(signIn){signIn.href=monitor;signIn.target='_blank';signIn.rel='noopener noreferrer';signIn.referrerPolicy='no-referrer'}
-  const data=transport(area,status),host=document.createElement('div');host.className='native-monitor-view';area.append(host);
+ function mount(area){
+  unmount();
+  const owner=session, data=transport(owner),host=document.createElement('div');host.className='native-monitor-view';area.append(host);
   if(!window.NietzscheMonitorDashboard){data.close();host.remove();throw Error('Monitor interface unavailable')}
   const content=document.getElementById('content');
-  let dashboard;try{dashboard=NietzscheMonitorDashboard.mount(host,data.request,critical=>content.classList.toggle('monitorCritical',critical),monitor,data.reconnectIfNeeded,data.connectWindow)}
+  let dashboard;try{dashboard=NietzscheMonitorDashboard.mount(host,data.request,critical=>content.classList.toggle('monitorCritical',critical),null,data.reconnect)}
   catch(e){data.close();host.remove();throw e}
-  if(reload)reload.onclick=()=>{data.reconnect();dashboard.refresh()};
   const observer=typeof MutationObserver==="function"?new MutationObserver(()=>{if(!area.isConnected)unmount()}):null;
   observer?.observe(document.body,{childList:true,subtree:true});
   mounted={dispose(){observer?.disconnect();dashboard.dispose();data.close();content.classList.remove('monitorCritical');host.remove()}};
